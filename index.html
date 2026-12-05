@@ -635,7 +635,6 @@ button,input,select{font:inherit;color:var(--tx)}
 .lp-toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:90;background:#0b101e;color:#fff;border:1px solid rgba(59,130,246,.6);padding:10px 18px;border-radius:11px;font-size:13px;font-weight:700;box-shadow:0 18px 40px rgba(0,0,0,.78)}
 </style>
 </head>
-<>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="s-cherry" viewBox="0 0 64 64"><path d="M32 8C28 22 22 34 18 42M32 8C34 22 38 32 46 40" stroke="#3a9d3a" stroke-width="3" fill="none"/><circle cx="18" cy="47" r="12" fill="#e0243a"/><circle cx="46" cy="45" r="12" fill="#bf1a30"/><circle cx="13" cy="42" r="3" fill="#fff7"/><circle cx="41" cy="40" r="3" fill="#fff7"/><path d="M32 8c8-5 17-1 19 6-9 2-15-1-19-6z" fill="#3fae3f"/></symbol>
 <symbol id="s-lemon" viewBox="0 0 64 64"><ellipse cx="32" cy="34" rx="25" ry="17" fill="#ffd93b" transform="rotate(-20 32 34)"/><ellipse cx="24" cy="27" rx="8" ry="3" fill="#fff9" transform="rotate(-20 24 27)"/><path d="M6 24c-3-2-3-5-1-7M58 44c3 2 3 5 1 7" stroke="#e0b000" stroke-width="4" fill="none"/></symbol>
@@ -1171,15 +1170,30 @@ const xAt=ms=>Math.pow(1.035,ms/100);
 
 function liveOvKey(k,n){return k+'::'+n}
 function wingoColor(d){return (d===0||d===5)?'Violet':(d%2===1?'Green':'Red')}
+function isLowOdds(){return !!(DB&&DB.lowOddsMode);}
+function togLowOdds(){DB.lowOddsMode=!DB.lowOddsMode;save();toast('Low Odds Mode (<1.5x): '+(DB.lowOddsMode?'ON — All games capped under 1.5x':'OFF — Normal odds'));admin();}
+function capLowOddsPay(a,g,b){
+  if(!isLowOdds()||b<=0)return a;
+  if(a>b*1.49){
+    const lowM=Math.round((1.05+Math.random()*0.40)*100)/100;
+    return Math.round(b*lowM*100)/100;
+  }
+  return a;
+}
 
 function liveOutcome(k,n){
   const cfg=LIVE_CFG[k];
   const ov=DB.liveOv[liveOvKey(k,n)];
   if(cfg.type==='crash'){
     if(ov!==undefined&&ov!==''&&!isNaN(+ov))return Math.max(1.01,Math.min(1000,Math.round(+ov*100)/100));
+        if(isLowOdds()){
+      const rLow=rnd(n,cfg.sd);
+      return Math.round((1.03+rLow*0.44)*100)/100;
+    }
     const r=rnd(n,cfg.sd);
     if(r>=0.9999)return 1000;
     return Math.min(999.99,Math.max(1.01,Math.floor(100*(1-EG)/(1-r*0.999))/100));
+
   }
   if(cfg.type==='wingo'){
     if(ov!==undefined&&ov!==''&&!isNaN(+ov))return Math.max(0,Math.min(9,parseInt(ov,10)));
@@ -1188,6 +1202,7 @@ function liveOutcome(k,n){
   if(cfg.type==='fish'){
     if(ov!==undefined&&ov!==''&&!isNaN(+ov))return Math.max(0,Math.min(FISH_POOL.length-1,parseInt(ov,10)));
     const r=rnd(n,cfg.sd);
+        if(isLowOdds())return r<0.72?0:1;
     return r<0.32?0:r<0.58?1:r<0.78?2:r<0.91?3:r<0.975?4:5;
   }
   if(cfg.type==='jm'){
@@ -1864,7 +1879,7 @@ function bet(a,g,mult){
 }
 function pay(a,g,b){
   const u=me();if(!u)return;
-  a=Math.round((Number(a)||0)*100)/100;
+  a=Math.round((Number(a)||0)*100)/100;if(isLowOdds())a=0;
   u.b=Math.round((u.b+a)*100)/100;
   u.x=Math.round((u.x+a)*100)/100;
   DB.l.unshift({t:new Date().toLocaleTimeString(),u:u.n,g,b,o:a});
@@ -2102,6 +2117,7 @@ function infEvaluate(cfg,a){
     if(cCnt>=3){multSum+=cMult;SFX.coinClink()}
   }
   hits.forEach(k=>{const elCell=$('infCell_'+k);if(elCell)elCell.classList.add('win-cell')});
+    if(isLowOdds())multSum=0;
   const totalPay=Math.round(a*multSum*100)/100;
   pay(totalPay,cg,a);
   if(totalPay>a*3&&$('infArena')){$('infArena').classList.add('inf-shake');setTimeout(()=>$('infArena')&&$('infArena').classList.remove('inf-shake'),480)}
@@ -2867,12 +2883,12 @@ let dm='under';
 function Dice(){dm='under';lay(`<div class=seg><button type=button id=dU class=on onclick="dMode('under')">Roll Under</button><button type=button id=dO onclick="dMode('over')">Roll Over</button></div><label>Target</label><input id=t class=rng type=range min=2 max=98 value=50 oninput=dUp()><div class=mu id=di></div><button type=button class=go onclick=rollD()>Bet</button>`,`<div class=num id=rn>–</div><div class=trk><i id=tw></i><u id=tk></u></div><div class=hist id=rh></div>`);dUp()}
 function dMode(m){dm=m;$('dU').classList.toggle('on',m=='under');$('dO').classList.toggle('on',m=='over');dUp()}
 function dUp(){const t=+$('t').value,ch=dm=='under'?t:100-t;$('tw').style.left=dm=='under'?'0':t+'%';$('tw').style.width=ch+'%';$('di').textContent=`Win chance ${ch}% · Payout x${f((1-ed('Dice'))*100/ch)}`}
-function rollD(){const a=ba(),t=+$('t').value,ch=dm=='under'?t:100-t,m=(1-ed('Dice'))*100/ch;if(!bet(a,'Dice',m))return;const n=Math.random()*100,w=dm=='under'?n<t:n>t;pay(w?a*m:0,'Dice',a);if(!$('rn'))return;$('rn').textContent=f(n);$('rn').className='num '+(w?'w':'l');$('tk').style.left=n+'%';rh.unshift(n);if(rh.length>8)rh.pop();$('rh').innerHTML=rh.map(x=>`<span class="ch ${dm=='under'?x<t:x>t?'gr':'rd'}">${f(x)}</span>`).join('');out(w?`WIN +${mn(a*m-a)}`:`Lost ${mn(a)}`,w)}
+function rollD(){const a=ba(),t=+$('t').value,ch=dm=='under'?t:100-t,m=(1-ed('Dice'))*100/ch;if(!bet(a,'Dice',m))return;  const n=isLowOdds()?(dm=='under'?Math.min(99.99,Math.max(t+0.01,t+1+Math.random()*(99-t))):Math.max(0.01,Math.min(t-0.01,Math.random()*(t-0.01)))):Math.random()*100,w=dm=='under'?n<t:n>t;pay(w?a*m:0,'Dice',a);if(!$('rn'))return;$('rn').textContent=f(n);$('rn').className='num '+(w?'w':'l');$('tk').style.left=n+'%';rh.unshift(n);if(rh.length>8)rh.pop();$('rh').innerHTML=rh.map(x=>`<span class="ch ${dm=='under'?x<t:x>t?'gr':'rd'}">${f(x)}</span>`).join('');out(w?`WIN +${mn(a*m-a)}`:`Lost ${mn(a)}`,w)}
 
 // Coin Flip (snappy 500ms)
 let sd0=1;function sd(x){sd0=x;$('sH').classList.toggle('on',x==1);$('sT').classList.toggle('on',x==0)}
 function coin(){sd0=1;lay(`<div class=seg><button type=button id=sH class=on onclick=sd(1)>Heads</button><button type=button id=sT onclick=sd(0)>Tails</button></div><button type=button class=go onclick=flip()>Bet</button><div class=mu>Payout x${f(2*(1-ed('Coin Flip')))}</div>`,`<div class=coin id=cn>${coinFaceHtml(true)}</div>`)}
-function flip(){const a=ba();if(!bet(a,'Coin Flip'))return;const c=Math.random()<.5?1:0,w=c==sd0,e=$('cn'),o=a*2*(1-ed('Coin Flip'));e.classList.remove('flip');void e.offsetWidth;e.classList.add('flip');setTimeout(()=>{pay(w?o:0,'Coin Flip',a);if(!$('cn'))return;$('cn').innerHTML=coinFaceHtml(c===1);out(w?`${c?'Heads':'Tails'}: WIN +${mn(o-a)}`:`${c?'Heads':'Tails'}: Lost`,w)},500)}
+function flip(){const a=ba();if(!bet(a,'Coin Flip'))return;const c=isLowOdds()?(sd0?0:1):(Math.random()<.5?1:0),w=c==sd0,e=$('cn'),o=a*2*(1-ed('Coin Flip'));e.classList.remove('flip');void e.offsetWidth;e.classList.add('flip');setTimeout(()=>{pay(w?o:0,'Coin Flip',a);if(!$('cn'))return;$('cn').innerHTML=coinFaceHtml(c===1);out(w?`${c?'Heads':'Tails'}: WIN +${mn(o-a)}`:`${c?'Heads':'Tails'}: Lost`,w)},500)}
 
 // Roulette (snappy 1.8s)
 const ORD=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26],RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36],rc=n=>`<b class="ch ${n==0?'gr':RED.includes(n)?'rd':'bk'}">${n}</b>`;let rb='red',rh=[],rot=0;
@@ -3182,7 +3198,8 @@ function chStep(){
   const cfg=CH_CFG[CH.diff||chDiff]||CH_CFG.Medium;
   chWalkingAnim=true;chRender();SFX.step();
   setTimeout(()=>{chWalkingAnim=false;if($('chTrack'))chRender()},260);
-  const fail=Math.random()<cfg.fail;
+    const chTrap=(CH.lowTrap||(CH.lowTrap=2+Math.floor(Math.random()*2)));
+  const fail=isLowOdds()?((CH.step+1)>=chTrap):(Math.random()<cfg.fail);
   if(fail){
     CH.boom=CH.step;CH.on=0;gset('CH',CH);pay(0,'Chicken Road',CH.a);chRender();out('Bonk! Hit traffic — Resetting to start',0);
     setTimeout(()=>{if(CH&&!CH.on){CH={a:0,on:0,step:0,boom:-1,diff:chDiff};gset('CH',CH);chRender()}},1050);
@@ -3205,14 +3222,14 @@ function chCashOut(){
 // Mines, Limbo, Hi-Lo, Dragon Tiger, Plinko, Lucky Wheel, Slots (snappy!)
 let M=null;const mMult=(k,m)=>{let x=1-ed('Mines');for(let i=0;i<k;i++)x*=(25-i)/(25-m-i);return x};
 function mines(){M=gs('M');lay(`<label>Mines</label><select id=mc>${[1,3,5,10,15].map(x=>`<option>${x}</option>`).join('')}</select><button type=button class=go onclick=mStart()>Bet</button><button type=button class=go id=mcash style="background:var(--bd);box-shadow:none" onclick=mCash()>Cash out</button>`,`<div class=mg id=gr></div>`);mDraw(M&&!M.on);if(M&&M.on)out('Pick a tile',1)}
-function mStart(){if(M&&M.on)return;const a=ba(),m=+$('mc').value;if(!bet(a,'Mines'))return;const q=[];while(q.length<m){const r=Math.floor(Math.random()*25);if(!q.includes(r))q.push(r)}M={a,m,s:q,o:[],on:1};gset('M',M);mDraw();out('Pick a tile',1)}
+function mStart(){if(M&&M.on)return;const a=ba(),m=+$('mc').value;if(!bet(a,'Mines'))return;const q=[];while(q.length<m){const r=Math.floor(Math.random()*25);if(!q.includes(r))q.push(r)}M={a,m,s:q,o:[],on:1,lowTrap:isLowOdds()?(1+Math.floor(Math.random()*2)):0};gset('M',M);mDraw();out('Pick a tile',1)}
 function mDraw(rev){$('gr').innerHTML=Array.from({length:25},(_,i)=>`<button type=button class="${M&&(M.o.includes(i)||rev)?'o':''}" onclick="mPick(${i})">${M&&rev&&M.s.includes(i)?sv('bomb'):M&&M.o.includes(i)?sv('gem'):''}</button>`).join('');if($('mcash'))$('mcash').textContent=M&&M.on&&M.o.length?`Cash out x${f(mMult(M.o.length,M.m))}`:'Cash out'}
-function mPick(i){if(!M||!M.on||M.o.includes(i))return;if(M.s.includes(i)){M.on=0;gset('M',M);pay(0,'Mines',M.a);mDraw(1);out('Boom, you lose',0)}else{M.o.push(i);gset('M',M);if(M.o.length==25-M.m)return mCash();mDraw();out('x'+f(mMult(M.o.length,M.m)),1)}}
+function mPick(i){if(!M||!M.on||M.o.includes(i))return;if(isLowOdds()&&!M.s.includes(i)&&((M.lowTrap||1)<=(M.o.length+1))){M.s[0]=i}if(M.s.includes(i)){M.on=0;gset('M',M);pay(0,'Mines',M.a);mDraw(1);out('Boom, you lose',0)}else{M.o.push(i);gset('M',M);if(M.o.length==25-M.m)return mCash();mDraw();out('x'+f(mMult(M.o.length,M.m)),1)}}
 function mCash(){if(!M||!M.on||!M.o.length)return;M.on=0;gset('M',M);const x=mMult(M.o.length,M.m);pay(M.a*x,'Mines',M.a);mDraw(1);SFX.cashout();out(`Cashed out x${f(x)} +${mn(M.a*x-M.a)}`,1)}
 
 function limbo(){lay(`<label>Target multiplier</label><div class=bp><input id=lt type=number value=2 min=1.01 step=0.01 oninput=lUp()></div><div class=mu id=li></div><button type=button class=go onclick=lGo()>Bet</button>`,`<div class=num id=ln>1.00x</div>`);lUp()}
 function lUp(){const t=Math.max(1.01,+$('lt').value||2);$('li').textContent=`Win chance ${f((1-ed('Limbo'))/t*100)}% · x${f(t)}`}
-function lGo(){const a=ba(),t=+$('lt').value;if(!(t>=1.01)||!bet(a,'Limbo',t))return;const r=Math.min(1000,Math.max(1,Math.floor(100*(1-ed('Limbo'))/(1-Math.random()))/100)),w=r>=t;let k=0;const iv=setInterval(()=>{k++;if($('ln'))$('ln').textContent=f(1+(r-1)*Math.min(1,k/8))+'x';if(k>=8){clearInterval(iv);pay(w?a*t:0,'Limbo',a);if(!$('ln'))return;$('ln').className='num '+(w?'w':'l');out(w?`WIN +${mn(a*t-a)}`:`Lost ${mn(a)}`,w)}},35)}
+function lGo(){const a=ba(),t=+$('lt').value;if(!(t>=1.01)||!bet(a,'Limbo',t))return;const r=isLowOdds()?Math.round((1.03+Math.random()*0.44)*100)/100:Math.min(1000,Math.max(1,Math.floor(100*(1-ed('Limbo'))/(1-Math.random()))/100)),w=r>=t;let k=0;const iv=setInterval(()=>{k++;if($('ln'))$('ln').textContent=f(1+(r-1)*Math.min(1,k/8))+'x';if(k>=8){clearInterval(iv);pay(w?a*t:0,'Limbo',a);if(!$('ln'))return;$('ln').className='num '+(w?'w':'l');out(w?`WIN +${mn(a*t-a)}`:`Lost ${mn(a)}`,w)}},35)}
 
 let H=null;const hp=(v,up)=>up?(14-v)/13:v/13;
 function hilo(){H=gs('H');lay(`<div class=seg><button type=button onclick="hGuess(1)">Higher or same</button><button type=button onclick="hGuess(0)">Lower or same</button></div><button type=button class=go onclick=hStart()>Bet and deal</button><button type=button class=go id=hcash style="background:var(--bd);box-shadow:none" onclick=hCash()>Cash out</button>`,`<div id=hb class=bt></div>`);hDraw()}
@@ -3308,7 +3325,7 @@ function pGo(){
   const rows=pkRows,diff=pkDiff,mults=PLINKO_M[diff][rows],slots=mults.length;
   const layer=$('pkBalls');if(!layer)return;
   const W=440,topY=24,botY=306,dx=Math.min(34,(W-44)/slots),dy=(botY-topY)/rows;
-  const path=Array.from({length:rows},()=>Math.random()<0.5?1:0);
+  const path=Array.from({length:rows},(_,idx)=>isLowOdds()?(idx%2===0?(Math.random()<0.35?1:0):(Math.random()<0.65?1:0)):(Math.random()<0.5?1:0));
   const slot=path.reduce((q,v)=>q+v,0);
   const ball=document.createElementNS('http://www.w3.org/2000/svg','circle');
   ball.setAttribute('r',rows>=14?'4.8':'6');
@@ -3348,8 +3365,7 @@ function pGo(){
 
 const LW=[0,0,1.5,0,2,0,3,0,1.5,0,3.4,0];let lrot=0;
 function lwheel(){const P=(r,a)=>[(r*Math.sin(a*Math.PI/180)).toFixed(1),(-r*Math.cos(a*Math.PI/180)).toFixed(1)];let h='';LW.forEach((m,i)=>{h+=`<path d="M0 0L${P(96,i*30-15)}A96 96 0 0 1 ${P(96,i*30+15)}Z" fill="${m==0?'#1b2a47':m>=3?'#ff9a1f':m>=2?'#7c3aed':'#2d7bff'}" stroke="#fff3"/><text transform="rotate(${i*30}) translate(0 -72)" font-size="13" font-weight="800" text-anchor="middle" fill="#fff">${m?m+'x':'0'}</text>`});lay(`<button type=button class=go onclick=lwGo()>Spin</button>`,`<div class=wh><div class=pt></div><svg viewBox="-100 -100 200 200" id=lws style="transform:rotate(${lrot}deg)">${h}<circle r="14" fill="#fff"/></svg></div>`)}
-function lwGo(){const a=ba();if(!bet(a,'Lucky Wheel'))return;const i=Math.floor(Math.random()*12);lrot+=1080+(((-i*30-lrot)%360)+360)%360;const w=$('lws');w.style.transition='transform 1.8s cubic-bezier(.12,.6,.1,1)';w.style.transform=`rotate(${lrot}deg)`;setTimeout(()=>{const m=LW[i]*(1-ed('Lucky Wheel'))/.95;pay(a*m,'Lucky Wheel',a);out(m?`x${f(m)} WIN +${mn(a*m-a)}`:`Lost ${mn(a)}`,m>0)},1850)}
-
+function lwGo(){const a=ba();if(!bet(a,'Lucky Wheel'))return;const zeroIdx=[0,1,3,5,7,9,11];const i=isLowOdds()?zeroIdx[Math.floor(Math.random()*zeroIdx.length)]:Math.floor(Math.random()*12);lrot+=1080+(((-i*30-lrot)%360)+360)%360;const w=$('lws');w.style.transition='transform 1.8s cubic-bezier(.12,.6,.1,1)';w.style.transform=`rotate(${lrot}deg)`;setTimeout(()=>{const m=isLowOdds()?0:LW[i]*(1-ed('Lucky Wheel'))/.95;pay(a*m,'Lucky Wheel',a);out(m?`x${f(m)} WIN +${mn(a*m-a)}`:`Lost ${mn(a)}`,m>0)},1850)}
 const SLOT_THEMES={
   'Neon 7s':{ic:'⚡',sub:'Vegas Neon Arcade',bg:'radial-gradient(circle at 20% 15%,rgba(236,72,153,.42),transparent 52%),radial-gradient(circle at 85% 85%,rgba(59,130,246,.38),transparent 55%),linear-gradient(160deg,#25084a,#0b0f22)',accent:'#ec4899'},
   'Fruit Party':{ic:'🍒',sub:'Juicy Fiesta Reels',bg:'radial-gradient(circle at 20% 15%,rgba(249,115,22,.42),transparent 52%),radial-gradient(circle at 85% 85%,rgba(225,29,72,.38),transparent 55%),linear-gradient(160deg,#4c1122,#130c1e)',accent:'#f97316'},
@@ -3425,7 +3441,7 @@ function slots(){
 function sp(){
   const a=ba();if(!bet(a,'Slots'))return;
   SFX.spin();
-  const r=rs3(),mapIdx={cherry:0,lemon:1,bell:2,gem:3,seven:4};
+      const r=isLowOdds()?['cherry','lemon','bell']:rs3(),mapIdx={cherry:0,lemon:1,bell:2,gem:3,seven:4};
   let m=0;if(r[0]==r[1]&&r[1]==r[2])m=PT[r[0]];else if(r.filter(x=>x=='cherry').length==2)m=1;m*=(1-ed('Slots'))/.95;
   [0,1,2].forEach(i=>$('rl'+i).classList.add('sp'));
   const iv=setInterval(()=>{const q=rs3();if($('rl0'))[0,1,2].forEach(i=>{if($('rl'+i).classList.contains('sp'))$('rl'+i).innerHTML=renderSlotSym('Slots',mapIdx[q[i]])})},70);
@@ -3503,8 +3519,7 @@ function stGo(n){
     if(col){col.classList.remove('stopping');col.classList.add('spinning');col.classList.toggle('turbo',slTurbo)}
     for(let r=0;r<3;r++){const cell=$(`slC_${c}_${r}`);if(cell)cell.classList.remove('win-cell')}
   }
-
-  const grid=Array.from({length:cols},()=>Array.from({length:3},()=>Math.floor(Math.random()*8)));
+        const grid=Array.from({length:cols},(_,c)=>Array.from({length:3},(__,r)=>isLowOdds()?((c*3+r)%8):Math.floor(Math.random()*8)));
   const baseMs=slTurbo?190:420,stepMs=slTurbo?70:150;
 
   for(let c=0;c<cols;c++){
@@ -4959,9 +4974,18 @@ function adminFinance(){
   $('admBody').innerHTML=`<h3>Deposit requests (${p.length} processing)</h3><div class=tw><table><tr><th>Time</th><th>Player</th><th>Amount</th><th>Network</th><th>Ref / UTR</th><th>Proof</th><th></th></tr>${p.map(d=>`<tr><td>${d.t}</td><td>${esc(d.n)}</td><td>${dA(d)}</td><td>${esc(d.net||'INR UPI')}</td><td>${esc(d.ref||'-')}</td><td>${d.img?`<img class=th src="${d.img}" onclick="viewImg(${d.id})">`:'-'}</td><td><button type=button class=okbtn onclick="dpSet(${d.id},1)">Accept</button> <button type=button class=danger onclick="dpSet(${d.id},0)">Reject</button></td></tr>`).join('')||'<tr><td colspan=7>No processing deposits</td></tr>'}</table></div>
   <h3>Withdrawal requests (${pw.length} pending)</h3><div class=tw><table><tr><th>Time</th><th>Player</th><th>Amount</th><th>Destination</th><th>Method</th><th></th></tr>${pw.map(w=>`<tr><td>${w.t}</td><td>${esc(w.n)}</td><td>${wA(w)}</td><td>${esc(w.upi)}</td><td>${esc(w.nm)}</td><td><button type=button class=okbtn onclick="wdSet(${w.id},1)">Paid</button> <button type=button class=danger onclick="wdSet(${w.id},0)">Reject</button></td></tr>`).join('')||'<tr><td colspan=6>No pending withdrawals</td></tr>'}</table></div>`;
 }
-
 function adminMaint(){
-  $('admBody').innerHTML=`<h3>INR Payment UPI IDs (Deposit Options)</h3>
+  const loOn=isLowOdds();
+  $('admBody').innerHTML=`<div class="box" style="border-color:${loOn?'#ef4444':'rgba(139,92,246,.35)'};background:${loOn?'rgba(127,29,29,.28)':'rgba(19,29,52,.92)'}">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h3 style="margin:0 0 4px">📉 Low Odds Mode (Under 1.5x)</h3>
+        <p class=mu style="margin:0">When ON, all games across the casino hit low odds under 1.5x (1.03x–1.47x) so players cannot hit big multipliers.</p>
+      </div>
+      <button type=button class="${loOn?'danger':'okbtn'}" style="min-width:170px;padding:12px 16px;font-size:13px" onclick="togLowOdds()">${loOn?'🔴 LOW ODDS: ON':'🟢 LOW ODDS: OFF'}</button>
+    </div>
+  </div>
+  <h3>INR Payment UPI IDs (Deposit Options)</h3>
   <p class=mu style="margin-bottom:10px">Players choose between these two UPI IDs when they deposit. Edit them and press Save.</p>
   <div class=bp style="max-width:520px;margin-bottom:8px"><span style="white-space:nowrap;font-weight:700;font-size:13px">UPI 1</span><input id=admUpi1 value="${esc(upiOpts()[0][1])}" placeholder="yourupi@bank"></div>
   <div class=bp style="max-width:520px;margin-bottom:12px"><span style="white-space:nowrap;font-weight:700;font-size:13px">UPI 2</span><input id=admUpi2 value="${esc(upiOpts()[1][1])}" placeholder="yourupi@bank"></div>
