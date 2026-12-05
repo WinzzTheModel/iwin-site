@@ -349,9 +349,13 @@ button,input,select{font:inherit;color:var(--tx)}
 .chick-controls{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;width:100%!important;margin-top:8px!important}
 .chick-controls button{min-width:0!important;width:100%!important;min-height:42px!important;padding:9px 8px!important;font-size:12.5px!important;border-radius:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chick-start-btn{width:100%!important;min-height:44px!important;padding:10px 12px!important;font-size:14px!important;border-radius:10px!important;margin-top:8px!important}
-.chick-road{display:block;overflow:hidden;position:relative;padding:14px 10px;border-radius:14px;background:linear-gradient(180deg,#0f1c36 0%,#091020 100%);border:1px solid rgba(59,130,246,.28);width:100%;max-width:100%}
-.chick-track{display:flex;gap:8px;will-change:transform;transition:transform .26s cubic-bezier(.22,1,.36,1);width:max-content;align-items:center}
-.chick-step{position:relative;flex:0 0 78px;width:78px;min-height:92px;border-radius:12px;padding:10px 5px;text-align:center;background:#15223b;border:1px solid #2d4268;font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:transform .2s,box-shadow .2s}
+.chick-road{display:block;overflow:hidden;position:relative;padding:18px 12px;border-radius:16px;background:repeating-linear-gradient(90deg,#0d1528 0 76px,rgba(250,204,21,.22) 76px 80px,#0a101f 80px 156px);border:1px solid rgba(251,146,60,.45);box-shadow:inset 0 10px 24px rgba(0,0,0,.75),inset 0 -10px 24px rgba(0,0,0,.75);width:100%;max-width:100%}
+.chick-road::before{content:'';position:absolute;left:0;right:0;top:6px;height:4px;background:repeating-linear-gradient(90deg,#facc15 0 22px,transparent 22px 38px);opacity:.55;pointer-events:none}
+.chick-road::after{content:'';position:absolute;left:0;right:0;bottom:6px;height:4px;background:repeating-linear-gradient(90deg,#facc15 0 22px,transparent 22px 38px);opacity:.55;pointer-events:none}
+.chick-track{display:flex;gap:10px;will-change:transform;transition:transform .28s cubic-bezier(.22,1,.36,1);width:max-content;align-items:center;position:relative;z-index:2}
+.chick-step{position:relative;flex:0 0 88px;width:88px;min-height:112px;border-radius:14px;padding:10px 6px;text-align:center;background:linear-gradient(180deg,rgba(24,36,64,.94),rgba(11,18,34,.96));border:1.5px solid rgba(148,163,184,.25);box-shadow:0 8px 18px rgba(0,0,0,.55);font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .2s,box-shadow .2s,border-color .2s}
+.chick-mult-pill{padding:2px 8px;border-radius:999px;background:rgba(250,204,21,.16);border:1px solid rgba(250,204,21,.45);color:#fde047;font-size:12px;font-weight:900}
+@media(max-width:720px){.chick-controls button{min-height:48px!important;padding:11px 10px!important;font-size:13.5px!important;border-radius:11px!important}.chick-controls{gap:10px!important;margin-top:10px!important}.chick-start-btn{min-height:48px!important;padding:12px 14px!important;font-size:14.5px!important;border-radius:11px!important}}
 .chick-step.done{background:rgba(22,163,74,.22);border-color:#22c55e;color:#86efac}
 .chick-step.cur{background:rgba(37,99,235,.28);border-color:#60a5fa;color:#fff;box-shadow:0 0 16px rgba(59,130,246,.45)}
 .chick-step.boom{background:rgba(220,38,38,.28);border-color:#ef4444;color:#fca5a5}
@@ -2367,226 +2371,6 @@ function liveCrash(g){
   <div class=num id=cm>–</div>
   <div class="cw flight-stage-box">
     <div id=laStageLayer class=la-stage-layer></div>
-    <svg class="claude-crash-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" xmlns:c2pa="http://c2pa.org/manifest">
-  <defs>
-    <linearGradient id="trailGrad" gradientUnits="userSpaceOnUse" x1="50" y1="340" x2="520" y2="80">
-      <stop offset="0" stop-color="#00e5ff" stop-opacity="0"/>
-      <stop offset="0.6" stop-color="#00e5ff"/>
-      <stop offset="1" stop-color="#ffd166"/>
-    </linearGradient>
-    <linearGradient id="flameGrad">
-      <stop offset="0" stop-color="#ff4d6d"/>
-      <stop offset="1" stop-color="#ffd166"/>
-    </linearGradient>
-  </defs>
-
-  <style>
-    /* One 6-second loop: flight (0-70%), crash (70-90%), reset (90-100%) */
-
-    .trail {
-      fill: none;
-      stroke: url(#trailGrad);
-      stroke-width: 5;
-      stroke-linecap: round;
-      stroke-dasharray: 100 100;
-      animation: draw 6s linear infinite;
-    }
-
-    .rocket {
-      animation: fly 6s linear infinite;
-    }
-
-    .flame {
-      transform-box: fill-box;
-      transform-origin: 100% 50%;
-      animation: flicker 0.12s ease-in-out infinite alternate;
-    }
-    .flame-core {
-      animation-duration: 0.08s;
-    }
-
-    .flash,
-    .ring,
-    .spark {
-      transform-box: fill-box;
-      transform-origin: center;
-    }
-    .flash { animation: flash 6s ease-out infinite; }
-    .ring {
-      animation: ring 6s ease-out infinite;
-      vector-effect: non-scaling-stroke;
-    }
-    .spark { animation: burst 6s ease-out infinite; }
-
-    @keyframes draw {
-      0%   { stroke-dashoffset: 100; opacity: 1; }
-      25%  { stroke-dashoffset: 79; }
-      50%  { stroke-dashoffset: 56; }
-      70%  { stroke-dashoffset: 0; }
-      88%  { stroke-dashoffset: 0; opacity: 1; }
-      96%  { stroke-dashoffset: 0; opacity: 0; }
-      100% { stroke-dashoffset: 100; opacity: 0; }
-    }
-
-    @keyframes fly {
-      0%   { transform: translate(50px, 340px) rotate(0deg); opacity: 0; }
-      3%   { opacity: 1; }
-      25%  { transform: translate(164px, 326px) rotate(-14deg); }
-      50%  { transform: translate(281px, 281px) rotate(-28deg); }
-      70%  { transform: translate(520px, 80px) rotate(-50deg); opacity: 1; }
-      71%  { opacity: 0; }
-      100% { transform: translate(50px, 340px) rotate(0deg); opacity: 0; }
-    }
-
-    @keyframes flicker {
-      from { transform: scale(1, 1); }
-      to   { transform: scale(1.35, 0.85); }
-    }
-
-    @keyframes flash {
-      0%, 69% { transform: scale(0); opacity: 0; }
-      70%     { transform: scale(0.6); opacity: 1; }
-      76%     { transform: scale(3.5); opacity: 0.6; }
-      84%     { transform: scale(4); opacity: 0; }
-      100%    { transform: scale(0); opacity: 0; }
-    }
-
-    @keyframes ring {
-      0%, 69% { transform: scale(0.5); opacity: 0; }
-      70%     { transform: scale(0.8); opacity: 1; }
-      90%     { transform: scale(5); opacity: 0; }
-      100%    { transform: scale(5); opacity: 0; }
-    }
-
-    @keyframes burst {
-      0%, 69% { transform: translate(0, 0) scale(0); opacity: 0; }
-      70%     { transform: translate(0, 0) scale(1); opacity: 1; }
-      90%     { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
-      100%    { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
-    }
-  </style>
-
-  <!-- Flight trail -->
-  <path class="trail" pathLength="100" d="M50,340 C200,340 360,270 520,80"/>
-
-  <!-- Rocket (points right; local origin is its centre) -->
-  <g class="rocket">
-    <g transform="scale(1.4)">
-      <path class="flame" d="M-14,-6 Q-38,0 -14,6 Z" fill="url(#flameGrad)"/>
-      <path class="flame flame-core" d="M-14,-3 Q-26,0 -14,3 Z" fill="#fff6cc"/>
-      <path d="M-10,-8 L-22,-20 L-4,-8 Z" fill="#ff4d6d"/>
-      <path d="M-10,8 L-22,20 L-4,8 Z" fill="#ff4d6d"/>
-      <path d="M-16,-8 L8,-8 Q26,0 8,8 L-16,8 Z" fill="#e9eef7" stroke="#8da2c8" stroke-width="1"/>
-      <circle cx="0" cy="0" r="4" fill="#1d3557"/>
-      <circle cx="-1" cy="-1" r="1.5" fill="#8ecae6"/>
-    </g>
-  </g>
-
-  <!-- Crash burst at the top of the curve -->
-  <g transform="translate(520 80)">
-    <circle class="flash" r="10" fill="#ffffff"/>
-    <circle class="ring" r="10" fill="none" stroke="#ff9f1c" stroke-width="3"/>
-    <circle class="spark" r="3.5" fill="#ffd166" style="--dx:55px; --dy:0px"/>
-    <circle class="spark" r="3" fill="#ff4d6d" style="--dx:44.5px; --dy:32.3px"/>
-    <circle class="spark" r="2.5" fill="#ffffff" style="--dx:17px; --dy:52.3px"/>
-    <circle class="spark" r="3.5" fill="#ff9f1c" style="--dx:-17px; --dy:52.3px"/>
-    <circle class="spark" r="3" fill="#ffd166" style="--dx:-44.5px; --dy:32.3px"/>
-    <circle class="spark" r="3.5" fill="#ff4d6d" style="--dx:-55px; --dy:0px"/>
-    <circle class="spark" r="2.5" fill="#ffffff" style="--dx:-44.5px; --dy:-32.3px"/>
-    <circle class="spark" r="3" fill="#ffd166" style="--dx:-17px; --dy:-52.3px"/>
-    <circle class="spark" r="3.5" fill="#ff9f1c" style="--dx:17px; --dy:-52.3px"/>
-    <circle class="spark" r="3" fill="#ff4d6d" style="--dx:44.5px; --dy:-32.3px"/>
-  </g>
-<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkNjVkNmUwZi1hMzc0LTQxNzQtYmRmZS04OWQ5ZDRhNWMwZWQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaPNHjgoMdF+IzC5ekQ+nkC8AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo1N2M3ZjE1Ni1mNjA1LTQxNTAtYmJjMi0yNjY1YTIzMzRlOWRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoA9jVnz+UdpLzEcziPsb5zgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggB3e9nrcUDQBjusveOC6W/71T0srUjcXp+VYoNEFFaYGkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaEjSViiyCbWytFJG8T7wuBcAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIJRYW2OKiA/vEVotmLZZEUvQtYG1sni5DaDrAQ7/0SpnZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GROEZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQ2NWQ2ZTBmLWEzNzQtNDE3NC1iZGZlLTg5ZDlkNGE1YzBlZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjNkM2EzMWIwLWM5ODctNDY0MC1iNmM1LWExNDU2OWUxMTllYnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAHd72etxQNAGO6y944Lpb/vVPSytSNxen5Vig0QUVpgaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggTMnj13kvfYL4SG9ln2R0O4jR8Zws7+n3cyO8LlhIE0OiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggECsT0DqLlB48Mb0/Vck8kP03YjRpB3Cn9Gb90kwJ0Xh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQI7BZ6V7+2NEr7RuqC2IwMswebIRkVe3ytfbAi76s+IKspPfrp5soOZY6juHWWgXX1Bo+ujylEWh71IH66OX3Zc=</c2pa:manifest></metadata></svg>
-    <svg class="claude-jetx-curve-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" width="400" height="240" xmlns:c2pa="http://c2pa.org/manifest">
-  <defs>
-    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f7f9fb"/>
-      <stop offset="0.55" stop-color="#b9c3cd"/>
-      <stop offset="1" stop-color="#6f7b88"/>
-    </linearGradient>
-    <linearGradient id="ember" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ff4d1a" stop-opacity="0"/>
-      <stop offset="0.6" stop-color="#ff8a1f"/>
-      <stop offset="1" stop-color="#ffd54a"/>
-    </linearGradient>
-  </defs>
-
-  <g>
-    <animateTransform attributeName="transform" type="translate" values="200 120;200 113;200 120" dur="2.4s" repeatCount="indefinite"/>
-
-    <g transform="rotate(-20)">
-      <!-- exhaust smoke -->
-      <g fill="#fff3d6">
-        <circle cx="-46" cy="-10" r="3" opacity="0.6">
-          <animate attributeName="cx" values="-46;-110" dur="1.1s" repeatCount="indefinite"/>
-          <animate attributeName="r" values="3;9" dur="1.1s" repeatCount="indefinite"/>
-          <animate attributeName="opacity" values="0.6;0" dur="1.1s" repeatCount="indefinite"/>
-        </circle>
-        <circle cx="-46" cy="-10" r="3" opacity="0.6">
-          <animate attributeName="cx" values="-46;-110" dur="1.1s" begin="-0.55s" repeatCount="indefinite"/>
-          <animate attributeName="r" values="3;9" dur="1.1s" begin="-0.55s" repeatCount="indefinite"/>
-          <animate attributeName="opacity" values="0.6;0" dur="1.1s" begin="-0.55s" repeatCount="indefinite"/>
-        </circle>
-        <circle cx="-46" cy="8" r="3" opacity="0.6">
-          <animate attributeName="cx" values="-46;-110" dur="1.1s" begin="-0.3s" repeatCount="indefinite"/>
-          <animate attributeName="r" values="3;9" dur="1.1s" begin="-0.3s" repeatCount="indefinite"/>
-          <animate attributeName="opacity" values="0.6;0" dur="1.1s" begin="-0.3s" repeatCount="indefinite"/>
-        </circle>
-        <circle cx="-46" cy="8" r="3" opacity="0.6">
-          <animate attributeName="cx" values="-46;-110" dur="1.1s" begin="-0.85s" repeatCount="indefinite"/>
-          <animate attributeName="r" values="3;9" dur="1.1s" begin="-0.85s" repeatCount="indefinite"/>
-          <animate attributeName="opacity" values="0.6;0" dur="1.1s" begin="-0.85s" repeatCount="indefinite"/>
-        </circle>
-      </g>
-
-      <!-- jet flames -->
-      <path fill="url(#ember)" d="M -40 -13 Q -54 -12 -70 -10 Q -54 -8 -40 -7 Z">
-        <animate attributeName="d" dur="0.3s" repeatCount="indefinite" values="M -40 -13 Q -54 -12 -70 -10 Q -54 -8 -40 -7 Z;M -40 -14 Q -56 -14 -80 -10 Q -56 -6 -40 -7 Z;M -40 -12 Q -52 -11 -62 -10 Q -52 -8 -40 -7 Z;M -40 -13 Q -54 -12 -70 -10 Q -54 -8 -40 -7 Z"/>
-      </path>
-      <path fill="url(#ember)" d="M -40 5 Q -54 6 -70 8 Q -54 10 -40 11 Z">
-        <animate attributeName="d" dur="0.3s" begin="-0.15s" repeatCount="indefinite" values="M -40 5 Q -54 6 -70 8 Q -54 10 -40 11 Z;M -40 4 Q -56 4 -80 8 Q -56 12 -40 11 Z;M -40 6 Q -52 7 -62 8 Q -52 9 -40 11 Z;M -40 5 Q -54 6 -70 8 Q -54 10 -40 11 Z"/>
-      </path>
-
-      <!-- scarf -->
-      <path fill="none" stroke="#e0b44c" stroke-width="5" stroke-linecap="round" d="M 18 -12 Q -2 -26 -34 -18">
-        <animate attributeName="d" dur="1.2s" repeatCount="indefinite" values="M 18 -12 Q -2 -26 -34 -18;M 18 -12 Q -4 -20 -36 -26;M 18 -12 Q -2 -26 -34 -18"/>
-      </path>
-
-      <!-- legs -->
-      <g stroke="#2b3445" stroke-width="10" stroke-linecap="round" fill="none">
-        <path d="M -6 6 L -26 16 L -42 12"/>
-        <path d="M 2 8 L -16 22 L -32 22"/>
-      </g>
-      <ellipse cx="-44" cy="12" rx="7" ry="4.5" fill="#14181f"/>
-      <ellipse cx="-34" cy="22" rx="7" ry="4.5" fill="#14181f"/>
-
-      <!-- jetpack -->
-      <rect x="-30" y="-18" width="20" height="34" rx="6" fill="url(#hull)"/>
-      <rect x="-30" y="-6" width="20" height="3" fill="#e0b44c"/>
-      <rect x="-40" y="-13" width="12" height="6" rx="2" fill="#3d4652"/>
-      <rect x="-40" y="5" width="12" height="6" rx="2" fill="#3d4652"/>
-
-      <!-- back arm -->
-      <path fill="none" stroke="#d6312b" stroke-width="8" stroke-linecap="round" d="M 4 -8 L -20 -24"/>
-      <circle cx="-24" cy="-27" r="5.5" fill="#f7f9fb" stroke="#1b2430" stroke-width="1.5"/>
-
-      <!-- torso -->
-      <path fill="#d6312b" d="M 26 -12 C 34 -12 36 2 30 10 L 12 16 C -2 18 -12 12 -14 4 L -14 -6 C -10 -14 12 -16 26 -12 Z"/>
-      <circle cx="12" cy="0" r="3.5" fill="#e0b44c"/>
-
-      <!-- head -->
-      <circle cx="40" cy="-8" r="12" fill="#f2c9a0"/>
-      <path d="M 28 -8 A 12 12 0 0 1 52 -8 Z" fill="#e0b44c"/>
-      <rect x="42" y="-12" width="11" height="7" rx="3.5" fill="#9fd3ff" stroke="#1b2430" stroke-width="2"/>
-      <rect x="44" y="-10.5" width="3" height="2" fill="#ffffff" opacity="0.8"/>
-
-      <!-- forward arm -->
-      <path fill="none" stroke="#d6312b" stroke-width="9" stroke-linecap="round" d="M 20 2 L 52 18"/>
-      <circle cx="56" cy="20" r="6" fill="#f7f9fb" stroke="#1b2430" stroke-width="1.5"/>
-    </g>
-  </g>
-<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo3MGQ5OWU0OS1kMTE1LTRiYTgtOWYxNC1lMjQzYTMyZWM1OTYAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaAq0fRfWMbKU0OvzFS9ExzEAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5OGY2MjE1Mi1mMjA2LTRkZWEtYjhlOS1lYzlkZDBiMTczMjZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNopKsYjpItT44rCJIWGdNmEwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggmVe7NzKM6GvotsjGLULxYRkmcJktt9rKv6BxnhDRsXykZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaIMfNmEg8aPfkTHytqK8bzcAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIBpJgDNPo4oT1iD3R3LG4nXoq4w5oybdQ9m7TS8vhikCZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRPXZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjcwZDk5ZTQ5LWQxMTUtNGJhOC05ZjE0LWUyNDNhMzJlYzU5Ni9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmUyZGUxN2M4LTE5ZmItNGQ5NC1iOWEzLTNiMTFlM2FkNDEzZHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCZV7s3Mozoa+i2yMYtQvFhGSZwmS232sq/oHGeENGxfKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggpBqyvq03FX1C+UZnLTLkV0Q8er9rmkK1hZhLlno2IyWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggeyOxQQcC0KPCvucOhmfMScdq4SNKJjJ5Z3c8kGtOum90Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQE8mU892TtqSE6OdBse5MJKyu0EBINh6morOP+adj+pj1zyTyNKTVUqpLQzpQWfojTi2EYLIRtW55JP6vJLRbEQ=</c2pa:manifest></metadata></svg>
     <canvas id=cv width=640 height=230></canvas>
     <div class="av-plane-sprite" id=pl style="display:none"><svg viewBox="0 0 80 52" fill="none"><path d="M8 34L54 19C63 16 70 18 71 22C72 26 65 30 56 32L24 39L10 38Z" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/><path d="M12 33L55 21L57 25L14 36Z" fill="#ef4444"/><path d="M36 25L22 9L31 8L47 22Z" fill="#dc2626"/><path d="M39 34L27 47L35 48L48 33Z" fill="#b91c1c"/><path d="M44 19C47 13 54 12 59 17L45 21Z" fill="#0f172a"/><ellipse cx="69" cy="23" rx="3.2" ry="4.5" fill="#eab308"/><line class="prop-blade" x1="71" y1="11" x2="71" y2="35" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/></svg></div>
     <div class="jetx-guy-sprite" id=jetxGuy style="display:none"><svg viewBox="0 0 80 52" fill="none"><path class="jet-flame" d="M16 28L2 23L6 29L1 34L16 32Z" fill="#fb923c"/><path class="jet-flame" d="M16 29L6 27L8 30L5 33Z" fill="#fde047"/><rect x="15" y="23" width="14" height="12" rx="4" fill="#ef4444" stroke="#1e293b" stroke-width="2"/><circle cx="38" cy="24" r="6" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/><circle cx="40.5" cy="23" r="1.5" fill="#0f172a"/><path d="M29 29L45 26L56 23L46 31L29 34Z" fill="#38bdf8" stroke="#0f172b" stroke-width="1.8"/><path d="M34 33L28 42L33 43L41 32Z" fill="#1e293b"/></svg></div>
@@ -2618,8 +2402,8 @@ function cDraw(x,t,dead){
   const isJetx=(cg==='JetX');
   const avEl=$('pl'),jxEl=$('jetxGuy'),sp=$('laSprite'),boomEl=$('crashBoomOverlay');
   const cSvg=document.querySelector('.claude-crash-svg'),jSvg=document.querySelector('.claude-jetx-curve-svg');
-  if(cSvg)cSvg.style.display=isJetx?'none':'block';
-  if(jSvg)jSvg.style.display=isJetx?'block':'none';
+  if(cSvg)cSvg.style.display='none';
+  if(jSvg)jSvg.style.display='none';
   const activeSprite=isJetx?jxEl:avEl;
   if(avEl)avEl.style.display=(!isJetx&&t>0&&!dead)?'block':'none';
   if(jxEl)jxEl.style.display=(isJetx&&t>0&&!dead)?'block':'none';
@@ -3095,11 +2879,8 @@ function chickenRoad(){
   CH=gs('CH');
   if(CH&&CH.diff&&CH_CFG[CH.diff])chDiff=CH.diff;
   const cfg=CH_CFG[chDiff];
-  const curBet=(CH&&CH.on&&CH.a)?(CH.a/rt()):50;
   lay(`<div class="chick-shell">
-    <label style="margin-top:0">Bet Amount (${rt()>1?'USDT':'INR'})</label>
-    <div class="bp"><button type=button onclick="adjB(.5)">½</button><button type=button onclick="adjB(2)">2×</button><input id=a type=number value="${f(curBet)}" min="1" step="any"><button type=button onclick="setB(10)">10</button><button type=button onclick="setB(100)">100</button></div>
-    <label>Difficulty</label>
+    <label style="margin-top:0">Difficulty</label>
     <div class="diff-pills" id="chDiffBar">${['Easy','Medium','Hard','Hardcore'].map(d=>`<button type=button class="${d==='Hardcore'?'hc ':''}${chDiff===d?'on':''}" onclick="chSetDiff('${d}')">${d}</button>`).join('')}</div>
     <button type=button class="go chick-start-btn" onclick="chStart()">Start Crossing</button>
     <div class="seg chick-controls">
@@ -3125,9 +2906,9 @@ function chSetDiff(d){
 function chSyncCamera(){
   const road=$('chRoad'),track=$('chTrack');if(!road||!track)return;
   const activeIdx=(CH&&CH.boom>=0)?CH.boom:(CH&&CH.on)?CH.step:0;
-  const stepW=86;
-  const maxScroll=Math.max(0,track.scrollWidth-road.clientWidth+16);
-  const pan=activeIdx===0?0:Math.max(0,Math.min(maxScroll,(activeIdx*stepW)-road.clientWidth*0.28));
+  const stepW=98;
+  const maxScroll=Math.max(0,track.scrollWidth-road.clientWidth+20);
+  const pan=activeIdx<=0?0:Math.max(0,Math.min(maxScroll,(activeIdx*stepW)-road.clientWidth*0.25));
   track.style.transform=`translate3d(${-pan}px,0,0)`;
 }
 function chRender(){
@@ -3141,11 +2922,11 @@ function chRender(){
     const isCur=active&&CH.step===i;
     const cls=isBoom?'boom':isDone?'done':isCur?'cur':'';
     let visual;
-    if(isBoom)visual=`<div style="font-size:28px;line-height:42px">💥</div>`;
-    else if(isCur)visual=chickenSpriteSvg(chWalkingAnim);
+    if(isBoom)visual=`<div style="font-size:32px;line-height:42px">💥</div>`;
+    else if(isCur)visual=chickenSpriteSvg(true);
     else if(isDone)visual=`<div style="font-size:24px;line-height:42px">✅</div>`;
-    else visual=`<div style="font-size:22px;line-height:42px">🛣️</div>`;
-    return `<div class="chick-step ${cls}">${visual}<div>${m}x</div><div style="font-size:10px;opacity:.65">Lane ${i+1}</div></div>`;
+    else visual=`<div style="font-size:22px;line-height:42px">${i%2===0?'🚧':'🔥'}</div>`;
+    return `<div class="chick-step ${cls}">${visual}<div class="chick-mult-pill">${m}x</div><div style="font-size:10px;color:#94a3b8">Lane ${i+1}</div></div>`;
   }).join('');
   if($('chCash'))$('chCash').textContent=active&&CH.step>0?`Cash Out (${mults[CH.step-1]}x)`:'Cash Out';
   requestAnimationFrame(chSyncCamera);
@@ -5057,27 +4838,6 @@ function adj(e,s){const inp=$('ad_'+e);const v=inp?+inp.value:0;if(!(v>0)||!DB.u
     }
   });
 })();
-</script>
-
-<script>
-window.addEventListener('load', function(){
-  setTimeout(function(){
-    var app = document.getElementById('app');
-    if(app && (!app.innerHTML || app.innerHTML.trim() === '')){
-      try{
-        if(typeof render === 'function' && typeof cur !== 'undefined' && cur){
-          render();
-        }else if(typeof authUI === 'function'){
-          authUI();
-        }else{
-          app.innerHTML = '<div style="padding:24px;color:#fff;font-family:sans-serif"><h3>iWin Casino</h3><p>Page initialized. Reload if needed.</p></div>';
-        }
-      }catch(e){
-        app.innerHTML = '<div style="padding:24px;color:#fff;font-family:sans-serif"><h3>iWin Casino</h3><p>Startup recovery: ' + String(e && e.message || e) + '</p></div>';
-      }
-    }
-  }, 120);
-});
 </script>
 </body>
 </html>
