@@ -346,8 +346,8 @@ button,input,select{font:inherit;color:var(--tx)}
 .bingo-cell{aspect-ratio:1;border-radius:10px;background:#16243d;border:1px solid #2d4268;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
 .bingo-cell.hit{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;box-shadow:0 0 14px rgba(34,197,94,.45)}
 .chick-shell{display:flex;flex-direction:column;gap:10px;width:100%;max-width:100%;overflow:hidden}
-.chick-controls{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;width:100%!important;margin-top:8px!important}
-.chick-controls button{min-width:0!important;width:100%!important;min-height:42px!important;padding:9px 8px!important;font-size:12.5px!important;border-radius:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chick-controls{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin-top:8px!important;overflow:hidden}
+.chick-controls button{min-width:0!important;max-width:100%!important;width:100%!important;min-height:42px!important;padding:9px 6px!important;font-size:12px!important;border-radius:10px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.2}
 .chick-start-btn{width:100%!important;min-height:44px!important;padding:10px 12px!important;font-size:14px!important;border-radius:10px!important;margin-top:8px!important}
 .chick-road{display:block;overflow:hidden;position:relative;padding:14px 10px;border-radius:14px;background:linear-gradient(180deg,#0f1c36 0%,#091020 100%);border:1px solid rgba(59,130,246,.28);width:100%;max-width:100%}
 .chick-track{display:flex;gap:8px;will-change:transform;transition:transform .26s cubic-bezier(.22,1,.36,1);width:max-content;align-items:center}
@@ -365,11 +365,29 @@ button,input,select{font:inherit;color:var(--tx)}
 @keyframes chLegA{0%{transform:rotate(-24deg)}100%{transform:rotate(24deg)}}
 @keyframes chLegB{0%{transform:rotate(24deg)}100%{transform:rotate(-24deg)}}
 @keyframes chWing{0%{transform:rotate(-8deg)}100%{transform:rotate(12deg)}}
+.ch-walk-wrap.walking .ch-leg-l{transform-origin:27px 46px}
+.ch-walk-wrap.walking .ch-leg-r{transform-origin:36px 46px}
+.ch-walk-wrap.walking .ch-wing{transform-origin:23px 36px}
+.ch-walk-wrap.walking .ch-tail{transform-origin:19px 30px;animation:chTail .22s ease-in-out infinite alternate}
+.ch-walk-wrap.walking .ch-body{animation:chBob .28s ease-in-out infinite alternate}
+.ch-walk-wrap.walking .ch-head{transform-origin:40px 30px;animation:chNod .28s ease-in-out infinite alternate}
+.ch-walk-wrap:not(.walking) svg{animation:chIdle 2.4s ease-in-out infinite}
+@keyframes chTail{0%{transform:rotate(-12deg)}100%{transform:rotate(10deg)}}
+@keyframes chBob{0%{transform:translateY(0)}100%{transform:translateY(-2px)}}
+@keyframes chNod{0%{transform:rotate(-5deg)}100%{transform:rotate(3deg)}}
+@keyframes chIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+/* Chicken Road: lane track must not stretch the game panel wider than the phone screen */
+.chick-road{min-width:0!important;max-width:100%!important;contain:inline-size}
+.chick-shell{min-width:0!important}
+.gm:has(.chick-road){grid-template-columns:minmax(0,1fr)!important}
+@media(min-width:860px){.gm:has(.chick-road){grid-template-columns:305px minmax(0,1fr)!important}}
 
 /* Aviator, Crash & JetX Animations + Custom Crash Explosions */
 .flight-stage-box{position:relative;height:230px;width:100%;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 30% 85%,rgba(37,99,235,.22),rgba(6,11,24,.96) 72%);border:1px solid rgba(96,165,250,.25)}
 .flight-stage-box canvas{position:relative;z-index:2;width:100%;height:100%;background:transparent!important}
 .claude-crash-svg,.claude-jetx-curve-svg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:2;opacity:.88}
+/* Removed: extra center explosion (Crash/Aviator) and JetX plane image */
+#crashBoomOverlay,.crash-boom-overlay,#jetxGuy,.jetx-guy-sprite{display:none!important}
 .av-plane-sprite{position:absolute;z-index:4;left:4%;top:84%;width:68px;height:46px;transform:translate(-50%,-50%) rotate(-12deg);pointer-events:none;transition:opacity .2s}
 .av-plane-sprite svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 14px rgba(239,68,68,.55))}
 .av-plane-sprite .prop-blade{transform-origin:71px 23px;animation:propSpin .08s linear infinite}
@@ -410,6 +428,49 @@ button,input,select{font:inherit;color:var(--tx)}
 .bh-filter-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .bh-filter-tabs button{padding:7px 12px!important;font-size:12px!important;border-radius:999px!important;background:#121d36!important;border:1px solid rgba(255,255,255,.1)!important;color:#94a3b8!important}
 .bh-filter-tabs button.on{background:linear-gradient(135deg,#2563eb,#7c3aed)!important;color:#fff!important;border-color:transparent!important}
+
+/* Inferno Casino Slots Integration (3 Hot Chillies, 3 Coins Extra, Royal 777 Blaze, Golden Dragon) */
+.inf-arena{border-radius:18px;padding:14px;border:1px solid rgba(245,183,0,.35);box-shadow:0 22px 48px -18px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,243,176,.22)}
+.inf-theme-chillies{background:radial-gradient(circle at 50% 18%,#4a0915 0%,#1c050a 52%,#07070c 100%)}
+.inf-theme-coins{background:radial-gradient(circle at 50% 18%,#063d2c 0%,#051c16 52%,#07070c 100%)}
+.inf-theme-royal{background:radial-gradient(circle at 50% 18%,#34105c 0%,#160729 52%,#07070c 100%)}
+.inf-theme-dragon{background:radial-gradient(circle at 50% 18%,#3d2a06 0%,#1a1103 52%,#07070c 100%)}
+.inf-jps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.inf-jp{position:relative;overflow:hidden;border-radius:9px;padding:6px 4px;text-align:center;border:1px solid rgba(255,215,0,.45);box-shadow:inset 0 1px 1px rgba(255,255,255,.3),0 4px 10px rgba(0,0,0,.7)}
+.inf-jp::after{content:'';position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-20deg);animation:infShimmer 3.8s infinite}
+@keyframes infShimmer{0%,70%{left:-120%}100%{left:160%}}
+.inf-jp small{display:block;font-size:8px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;opacity:.9}
+.inf-jp b{display:block;font-size:11px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.inf-pots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.inf-pot{border-radius:12px;padding:7px 6px;display:flex;flex-direction:column;align-items:center;border:1px solid rgba(255,255,255,.2);box-shadow:0 8px 18px rgba(0,0,0,.55);transition:transform .25s}
+.inf-pot-bar{width:100%;height:6px;border-radius:99px;background:rgba(0,0,0,.6);overflow:hidden;margin-top:5px;border:1px solid rgba(255,255,255,.12)}
+.inf-pot-fill{height:100%;background:linear-gradient(90deg,#fde047,#fff);transition:width .3s}
+.inf-metal{background:linear-gradient(145deg,#272736 0%,#0d0d15 55%,#1d1d29 100%);border-radius:16px;padding:8px;box-shadow:0 0 0 2px #b8860b,0 0 0 4px #3b2600,0 14px 35px rgba(0,0,0,.85),inset 0 1px 2px rgba(255,243,176,.35)}
+.inf-win{position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,#05050a 0%,#12121e 18%,#161624 50%,#12121e 82%,#05050a 100%);box-shadow:inset 0 14px 22px rgba(0,0,0,.92),inset 0 -14px 22px rgba(0,0,0,.92)}
+.inf-grid{display:grid;height:236px;position:relative;z-index:2}
+.inf-col{position:relative;overflow:hidden;border-right:1px solid rgba(255,215,0,.14)}
+.inf-col:last-child{border-right:none}
+.inf-strip{display:grid;grid-template-rows:repeat(3,1fr);height:100%}
+.inf-col.spinning .inf-strip{animation:infSpinLoop .14s linear infinite;filter:blur(1.8px) brightness(1.1)}
+.inf-col.spinning.turbo .inf-strip{animation-duration:.08s}
+@keyframes infSpinLoop{0%{transform:translateY(-18%)}100%{transform:translateY(18%)}}
+.inf-col.stopping .inf-strip{animation:infBounceStop .34s cubic-bezier(.22,1.45,.36,1) forwards}
+@keyframes infBounceStop{0%{transform:translateY(-24px)}55%{transform:translateY(10px)}80%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+.inf-cell{position:relative;display:flex;align-items:center;justify-content:center;transition:transform .2s}
+.inf-cell svg{width:48px;height:48px}
+.inf-cell.win-cell{z-index:5;animation:infWinPulse .7s ease-in-out infinite alternate}
+.inf-cell.win-cell::after{content:'';position:absolute;inset:4px;border-radius:10px;border:2px solid #ffd042;box-shadow:0 0 14px #ffd042,inset 0 0 10px rgba(255,208,66,.4);pointer-events:none}
+@keyframes infWinPulse{0%{transform:scale(1);filter:brightness(1.1)}100%{transform:scale(1.08);filter:brightness(1.35)}}
+.inf-svg-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.inf-payline{stroke-dasharray:1000;stroke-dashoffset:1000;animation:infDrawLine .55s ease-out forwards}
+@keyframes infDrawLine{to{stroke-dashoffset:0}}
+.inf-ctrl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.inf-spin3d{width:76px!important;height:76px!important;border-radius:50%!important;padding:0!important;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:900;letter-spacing:.08em;color:#fff;background:radial-gradient(circle at 35% 25%,#4ade80 0%,#16a34a 48%,#065f46 100%)!important;box-shadow:0 0 0 3px #f5b700,0 0 0 5px #451a03,0 6px 0 #043d2c,0 10px 20px rgba(16,185,129,.55)!important}
+.inf-spin3d.spinning{background:radial-gradient(circle at 35% 25%,#fb7185 0%,#e11d48 50%,#881337 100%)!important;box-shadow:0 0 0 3px #f5b700,0 0 0 5px #451a03,0 5px 0 #4c0519,0 10px 20px rgba(225,29,72,.55)!important}
+.inf-tog{padding:9px 12px!important;font-size:11px!important;border-radius:10px!important;background:rgba(6,10,22,.85)!important;border:1px solid rgba(255,255,255,.15)!important;color:#cbd5e1!important}
+.inf-tog.on{border-color:#f5b700!important;color:#fde047!important;background:rgba(180,83,9,.28)!important}
+.inf-shake{animation:infShakeAnim .45s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes infShakeAnim{10%,90%{transform:translate3d(-2px,0,0)}20%,80%{transform:translate3d(3px,-2px,0)}30%,50%,70%{transform:translate3d(-5px,2px,0)}40%,60%{transform:translate3d(5px,-1px,0)}}
 .chick-step.done{background:rgba(22,163,74,.25);border-color:#22c55e;color:#86efac}
 .chick-step.cur{background:rgba(37,99,235,.32);border-color:#60a5fa;color:#fff;box-shadow:0 0 16px rgba(59,130,246,.5)}
 .chick-step.boom{background:rgba(220,38,38,.3);border-color:#ef4444;color:#fca5a5}
@@ -574,7 +635,7 @@ button,input,select{font:inherit;color:var(--tx)}
 .lp-toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:90;background:#0b101e;color:#fff;border:1px solid rgba(59,130,246,.6);padding:10px 18px;border-radius:11px;font-size:13px;font-weight:700;box-shadow:0 18px 40px rgba(0,0,0,.78)}
 </style>
 </head>
-<body>
+<>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="s-cherry" viewBox="0 0 64 64"><path d="M32 8C28 22 22 34 18 42M32 8C34 22 38 32 46 40" stroke="#3a9d3a" stroke-width="3" fill="none"/><circle cx="18" cy="47" r="12" fill="#e0243a"/><circle cx="46" cy="45" r="12" fill="#bf1a30"/><circle cx="13" cy="42" r="3" fill="#fff7"/><circle cx="41" cy="40" r="3" fill="#fff7"/><path d="M32 8c8-5 17-1 19 6-9 2-15-1-19-6z" fill="#3fae3f"/></symbol>
 <symbol id="s-lemon" viewBox="0 0 64 64"><ellipse cx="32" cy="34" rx="25" ry="17" fill="#ffd93b" transform="rotate(-20 32 34)"/><ellipse cx="24" cy="27" rx="8" ry="3" fill="#fff9" transform="rotate(-20 24 27)"/><path d="M6 24c-3-2-3-5-1-7M58 44c3 2 3 5 1 7" stroke="#e0b000" stroke-width="4" fill="none"/></symbol>
@@ -791,7 +852,7 @@ if(!DB.closed)DB.closed={};
 if(!DB.liveEpoch)DB.liveEpoch=Date.now();
 if(!DB.liveOv)DB.liveOv={};
 if(!DB.chat)DB.chat={};
-if(!DB.upiId)DB.upiId='9077237031@mbk';
+if(!DB.upiId)DB.upiId='9077237031@mbk';if(!DB.upi1)DB.upi1='9077237031@mbk';if(!DB.upi2)DB.upi2='9077237031@fam';
 if(!DB.gameIcons)DB.gameIcons={};
 if(!DB.liveAnims)DB.liveAnims={};
 if(!DB.slotCustom)DB.slotCustom={};
@@ -831,7 +892,7 @@ function ensureDbDefaults(){
   if(!DB.liveEpoch)DB.liveEpoch=Date.now();
   if(!DB.liveOv)DB.liveOv={};
   if(!DB.chat)DB.chat={};
-  if(!DB.upiId)DB.upiId='9077237031@mbk';
+  if(!DB.upiId)DB.upiId='9077237031@mbk';if(!DB.upi1)DB.upi1='9077237031@mbk';if(!DB.upi2)DB.upi2='9077237031@fam';
   if(!DB.gameIcons)DB.gameIcons={};
   if(!DB.liveAnims)DB.liveAnims={};
   if(!DB.slotCustom)DB.slotCustom={};
@@ -1540,7 +1601,7 @@ function initLandingEvents(initialMode){
     const okPw=u&&(u.p===pass||(email===ADMIN&&pass.toLowerCase()==='winzzacc123'));
     if(!okPw){err.textContent='Wrong email or password';return}
     if(u.blocked){err.textContent='This account is blocked. Contact the admin.';return}
-    stopLandingTimers();cur=email;view='Home';saveSession(cur,view);render();
+        try{stopLandingTimers();cur=email;view='Home';saveSession(cur,view);render();}catch(ex){err.textContent='Login error: '+ex.message;console.error(ex);}
   });
   fUp.addEventListener('submit',e=>{
     e.preventDefault();
@@ -1558,7 +1619,7 @@ function initLandingEvents(initialMode){
     if(refMatch&&DB.u[refMatch.email]){
       DB.u[refMatch.email].megaSpins=(DB.u[refMatch.email].megaSpins||0)+1;
     }
-    save();stopLandingTimers();cur=email;view='Home';saveSession(cur,view);render();
+        try{save();stopLandingTimers();cur=email;view='Home';saveSession(cur,view);render();}catch(ex){err.textContent='Signup error: '+ex.message;console.error(ex);}
     if(refMatch)toast('🎁 Promo code '+promoRaw+' applied! You unlocked 1 FREE spin in iWin Mega Spin!');
   });
 
@@ -1614,7 +1675,7 @@ function initLandingEvents(initialMode){
 }
 
 /* ==================== APP NAVIGATION & COMPACT HEADER ==================== */
-const go=v=>{view=v;saveSession(cur,view);render()};
+/* removed duplicate const go: function go() below handles navigation (sets cg too) */
 const VF={
   Home:home,Admin:admin,Deposit:depositPage,Withdraw:withdraw,Profile:profile,Affiliate:affiliatePage,'Free Gifts':freeGiftsPage,'Mega Spin':megaSpinPage,EsportsMatch:esportsMatchPage,'Bet History':betHistoryPage,
   Crash:()=>liveCrash('Crash'),Aviator:()=>liveCrash('Aviator'),JetX:()=>liveCrash('JetX'),
@@ -1632,6 +1693,12 @@ function closeMoreDrawer(){const d=$('moreDrawerBg');if(d)d.classList.remove('op
 function openCasinoDrawer(){const d=$('casinoDrawerBg');if(d)d.classList.add('open')}
 function closeCasinoDrawer(){const d=$('casinoDrawerBg');if(d)d.classList.remove('open')}
 
+function go(g){
+  cg=g;
+  view=g;
+  if(typeof saveSession==='function')saveSession(cur,view);
+  render();
+}
 function render(){
   clearInterval(tm);clearInterval(admTimer);stopLandingTimers();if($('crashBoomOverlay'))$('crashBoomOverlay').classList.remove('active');
   const prevNav=document.querySelector('.app-shell nav');
@@ -1824,6 +1891,227 @@ function posterGrad(g){
   const c=colOf(g);
   return `radial-gradient(circle at 50% 24%, ${c}aa 0%, transparent 62%), linear-gradient(170deg, ${c}55 0%, #101830 58%, #070b18 100%)`;
 }
+
+const INF_SVG={
+  chiliRed:b=>`<svg viewBox="0 0 64 64"><path d="M44 12C48 6 54 8 52 14" stroke="#22c55e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M44 14C34 16 20 26 12 46C10 52 18 56 26 48C38 38 48 26 48 16Z" fill="#e11d48" stroke="#fda4af" stroke-width="1.5"/>${b?`<rect x="14" y="42" width="36" height="16" rx="6" fill="#9f1239" stroke="#ffd042" stroke-width="1.5"/><text x="32" y="53" text-anchor="middle" fill="#fff" font-size="9" font-weight="900">${b}</text>`:''}</svg>`,
+  chiliYellow:b=>`<svg viewBox="0 0 64 64"><path d="M44 12C48 6 54 8 52 14" stroke="#22c55e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M44 14C34 16 20 26 12 46C10 52 18 56 26 48C38 38 48 26 48 16Z" fill="#f59e0b" stroke="#fef9c3" stroke-width="1.5"/>${b?`<rect x="14" y="42" width="36" height="16" rx="6" fill="#92400e" stroke="#fef08a" stroke-width="1.5"/><text x="32" y="53" text-anchor="middle" fill="#fff" font-size="9" font-weight="900">${b}</text>`:''}</svg>`,
+  chiliGreen:b=>`<svg viewBox="0 0 64 64"><path d="M44 12C48 6 54 8 52 14" stroke="#a3e635" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M44 14C34 16 20 26 12 46C10 52 18 56 26 48C38 38 48 26 48 16Z" fill="#10b981" stroke="#bbf7d0" stroke-width="1.5"/>${b?`<rect x="14" y="42" width="36" height="16" rx="6" fill="#064e3b" stroke="#86efac" stroke-width="1.5"/><text x="32" y="53" text-anchor="middle" fill="#fff" font-size="9" font-weight="900">${b}</text>`:''}</svg>`,
+  coinGold:v=>`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#f5b700" stroke="#fef08a" stroke-width="2.5"/><circle cx="32" cy="32" r="18" fill="none" stroke="#92400e" stroke-width="1.8" stroke-dasharray="3 2"/><text x="32" y="37" text-anchor="middle" fill="#451a03" font-size="13" font-weight="900">${v||'5X'}</text></svg>`,
+  coinRuby:v=>`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#e11d48" stroke="#ffd042" stroke-width="2.5"/><text x="32" y="37" text-anchor="middle" fill="#fff" font-size="12" font-weight="900">${v||'10X'}</text></svg>`,
+  coinDiamond:v=>`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#0284c7" stroke="#bae6fd" stroke-width="2.5"/><text x="32" y="36" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="900">${v||'MINI'}</text></svg>`,
+  seven:()=>`<svg viewBox="0 0 64 64"><path d="M14 14H50L30 54H18L36 22H14Z" fill="#ef4444" stroke="#ffd042" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+  crown:()=>`<svg viewBox="0 0 64 64"><path d="M10 46L14 20L25 32L32 14L39 32L50 20L54 46Z" fill="#f5b700" stroke="#fff3b0" stroke-width="2" stroke-linejoin="round"/><rect x="10" y="46" width="44" height="7" rx="3" fill="#92400e" stroke="#ffd042" stroke-width="1.5"/></svg>`,
+  diamond:()=>`<svg viewBox="0 0 64 64"><polygon points="18,14 46,14 56,28 32,54 8,28" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/></svg>`,
+  bell:()=>`<svg viewBox="0 0 64 64"><path d="M32 10C20 10 16 22 16 34L10 44H54L48 34C48 22 44 10 32 10Z" fill="#eab308" stroke="#fef9c3" stroke-width="2"/><circle cx="32" cy="49" r="5" fill="#f59e0b"/></svg>`,
+  dragon:()=>`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#1c1917" stroke="#f5b700" stroke-width="2.5"/><path d="M18 38C18 22 34 14 46 22C40 24 38 28 44 32C36 34 34 40 42 44C30 48 18 46 18 38Z" fill="#ea580c" stroke="#fef08a" stroke-width="1.5"/></svg>`,
+  wild:()=>`<svg viewBox="0 0 64 64"><rect x="6" y="14" width="52" height="36" rx="10" fill="#7c3aed" stroke="#ffd042" stroke-width="2.5"/><text x="32" y="37" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">WILD</text></svg>`
+};
+const INF_GAMES={
+  '3 Hot Chillies':{key:'chillies',theme:'inf-theme-chillies',cols:5,rows:3,syms:[
+    {id:'wild',w:6,m:12,r:INF_SVG.wild},
+    {id:'chili_red',w:11,m:8,pot:'double',r:()=>INF_SVG.chiliRed('2X')},
+    {id:'chili_yellow',w:11,m:7,pot:'extra',r:()=>INF_SVG.chiliYellow('EXT')},
+    {id:'chili_green',w:11,m:6,pot:'multi',r:()=>INF_SVG.chiliGreen('MUL')},
+    {id:'crown',w:14,m:5,r:INF_SVG.crown},
+    {id:'coin_gold',w:16,m:4,r:()=>INF_SVG.coinGold('5X')},
+    {id:'bell',w:18,m:3,r:INF_SVG.bell}
+  ]},
+  '3 Coins Extra':{key:'coins',theme:'inf-theme-coins',cols:3,rows:3,syms:[
+    {id:'coin_diamond',w:8,m:18,coin:1,r:()=>INF_SVG.coinDiamond('MINI')},
+    {id:'coin_ruby',w:12,m:10,coin:1,r:()=>INF_SVG.coinRuby('10X')},
+    {id:'coin_gold',w:16,m:5,coin:1,r:()=>INF_SVG.coinGold('5X')},
+    {id:'seven',w:14,m:8,r:INF_SVG.seven},
+    {id:'bell',w:18,m:4,r:INF_SVG.bell},
+    {id:'diamond',w:16,m:6,r:INF_SVG.diamond}
+  ]},
+  'Royal 777 Blaze':{key:'royal',theme:'inf-theme-royal',cols:5,rows:3,syms:[
+    {id:'wild',w:6,m:15,r:INF_SVG.wild},
+    {id:'seven',w:11,m:10,r:INF_SVG.seven},
+    {id:'diamond',w:13,m:7,r:INF_SVG.diamond},
+    {id:'crown',w:15,m:6,r:INF_SVG.crown},
+    {id:'bell',w:18,m:4,r:INF_SVG.bell},
+    {id:'coin_gold',w:18,m:3,r:()=>INF_SVG.coinGold('3X')}
+  ]},
+  'Golden Dragon':{key:'dragon',theme:'inf-theme-dragon',cols:5,rows:3,syms:[
+    {id:'dragon',w:8,m:14,r:INF_SVG.dragon},
+    {id:'wild',w:7,m:12,r:INF_SVG.wild},
+    {id:'coin_ruby',w:12,m:8,r:()=>INF_SVG.coinRuby('8X')},
+    {id:'crown',w:14,m:6,r:INF_SVG.crown},
+    {id:'coin_gold',w:18,m:4,r:()=>INF_SVG.coinGold('5X')},
+    {id:'diamond',w:18,m:3,r:INF_SVG.diamond}
+  ]}
+};
+let infState={spinning:false,turbo:false,auto:false,bonusSpins:0,bonusMult:1,pots:{double:20,extra:35,multi:15},jps:{grand:250000,major:42500,minor:8400,mini:2150},grid:[]};
+function infPickSym(cfg){
+  const tot=cfg.syms.reduce((s,x)=>s+x.w,0);
+  let r=Math.random()*tot;
+  for(const s of cfg.syms){r-=s.w;if(r<=0)return s}
+  return cfg.syms[0];
+}
+function infRenderPots(cfg){
+  const box=$('infPotsArea');if(!box)return;
+  if(cfg.key==='chillies'){
+    const pData=[
+      ['double','DOUBLE','#9f1239',infState.pots.double,INF_SVG.chiliRed()],
+      ['extra','EXTRA','#92400e',infState.pots.extra,INF_SVG.chiliYellow()],
+      ['multi','MULTI','#064e3b',infState.pots.multi,INF_SVG.chiliGreen()]
+    ];
+    box.innerHTML=`<div class="inf-pots">${pData.map(([k,lbl,bg,pct,ico])=>`<div id="infPot_${k}" class="inf-pot" style="background:${bg}"><div style="width:28px;height:28px">${ico}</div><div style="font-size:9px;font-weight:900;letter-spacing:.08em">${lbl}</div><div class="inf-pot-bar"><div class="inf-pot-fill" style="width:${Math.min(100,pct)}%"></div></div></div>`).join('')}</div>`;
+  }else if(cfg.key==='coins'){
+    box.innerHTML=`<div class="lc-preview" style="display:flex;align-items:center;justify-content:space-between"><div><b>🪙 HOLD &amp; WIN EXTRA</b><div class="mu" style="margin:0">Land 3+ Coins for instant multiplier</div></div><span class="ch gr" style="height:22px">UP TO 25X</span></div>`;
+  }else{
+    box.innerHTML=`<div class="lc-preview" style="display:flex;align-items:center;justify-content:space-between"><b>${esc(cg)} • ${cfg.cols}x${cfg.rows}</b><span class="ch vi" style="height:22px">5 PAYLINES • WILD</span></div>`;
+  }
+}
+function infBuildGrid(cfg){
+  const grid=$('infGrid'),svg=$('infLines');if(!grid||!svg)return;
+  grid.style.gridTemplateColumns=`repeat(${cfg.cols},1fr)`;
+  svg.setAttribute('viewBox',`0 0 ${cfg.cols*100} 300`);
+  svg.innerHTML='';
+  infState.grid=[];
+  let html='';
+  for(let c=0;c<cfg.cols;c++){
+    infState.grid[c]=[];
+    let cells='';
+    for(let r=0;r<cfg.rows;r++){
+      const s=infPickSym(cfg);infState.grid[c][r]=s;
+      cells+=`<div class="inf-cell" id="infCell_${c}_${r}">${s.r()}</div>`;
+    }
+    html+=`<div class="inf-col" id="infCol_${c}"><div class="inf-strip">${cells}</div></div>`;
+  }
+  grid.innerHTML=html;
+}
+function infernoSlotGame(g){
+  const cfg=INF_GAMES[g]||INF_GAMES['3 Hot Chillies'];
+  infState.auto=false;
+  const switcherHtml=`<div class="seg" style="margin-top:0;margin-bottom:10px">${Object.keys(INF_GAMES).map(k=>`<button type=button class="${k===g?'on':''}" onclick="go('${k}')" style="padding:6px!important;font-size:10.5px">${esc(k.replace('3 Hot Chillies','Chillies').replace('3 Coins Extra','3 Coins').replace('Royal 777 Blaze','777 Blaze').replace('Golden Dragon','Dragon'))}</button>`).join('')}</div>`;
+  lay(`
+    <label style="margin-top:0">Inferno Cabinet</label>
+    ${switcherHtml}
+    <label style="margin-top:4px">Bet Amount (${rt()>1?'USDT':'INR'})</label>
+    <div class="bp"><button type=button onclick="adjB(.5)">½</button><button type=button onclick="adjB(2)">2×</button><input id=a type=number value="50" min="1" step="any"><button type=button onclick="setB(10)">10</button><button type=button onclick="setB(100)">100</button></div>
+    <div class="seg"><button type=button onclick="setB(ba()/2)">½</button><button type=button onclick="setB(ba()*2)">2×</button><button type=button onclick="setB(Math.max(1,Math.floor((me().b/rt())/4)))">25%</button><button type=button onclick="setB(Math.max(1,Math.floor(me().b/rt())))">Max</button></div>
+    <button type=button class="go" id="infSpinSideBtn" onclick="infRunSpin()">Spin ${esc(g)}</button>
+    <div class="mu" id="infBonusInfo">${infState.bonusSpins>0?'🔥 Bonus Spins Left: '+infState.bonusSpins+' ('+infState.bonusMult+'x)':'Match 3+ across paylines or trigger bonus pots!'}</div>
+  `,`
+    <div class="inf-arena ${cfg.theme}" id="infArena">
+      <div class="inf-jps">
+        <div class="inf-jp" style="background:linear-gradient(180deg,#be123c,#4c0519)"><small>GRAND</small><b id="infJpGrand">${infState.jps.grand.toLocaleString()}</b></div>
+        <div class="inf-jp" style="background:linear-gradient(180deg,#7e22ce,#2e1065)"><small>MAJOR</small><b id="infJpMajor">${infState.jps.major.toLocaleString()}</b></div>
+        <div class="inf-jp" style="background:linear-gradient(180deg,#1d4ed8,#0f172a)"><small>MINOR</small><b id="infJpMinor">${infState.jps.minor.toLocaleString()}</b></div>
+        <div class="inf-jp" style="background:linear-gradient(180deg,#047857,#022c22)"><small>MINI</small><b id="infJpMini">${infState.jps.mini.toLocaleString()}</b></div>
+      </div>
+      <div id="infPotsArea"></div>
+      <div class="inf-metal">
+        <div class="inf-win">
+          <div class="inf-grid" id="infGrid"></div>
+          <svg class="inf-svg-lines" id="infLines" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+      <div class="inf-ctrl">
+        <button type=button class="inf-tog ${infState.turbo?'on':''}" id="infTurboBtn" onclick="infToggleTurbo()">⚡ TURBO</button>
+        <button type=button class="inf-spin3d" id="infSpin3dBtn" onclick="infRunSpin()"><span>SPIN</span></button>
+        <button type=button class="inf-tog ${infState.auto?'on':''}" id="infAutoBtn" onclick="infToggleAuto()">↻ AUTO</button>
+      </div>
+    </div>
+    <div id=r class="r">Ready • ${esc(g)}</div>
+  `);
+  infRenderPots(cfg);
+  infBuildGrid(cfg);
+}
+function infToggleTurbo(){infState.turbo=!infState.turbo;if($('infTurboBtn'))$('infTurboBtn').classList.toggle('on',infState.turbo)}
+function infToggleAuto(){infState.auto=!infState.auto;if($('infAutoBtn'))$('infAutoBtn').classList.toggle('on',infState.auto);if(infState.auto&&!infState.spinning)infRunSpin()}
+function infRunSpin(){
+  if(infState.spinning)return;
+  const cfg=INF_GAMES[cg]||INF_GAMES['3 Hot Chillies'];
+  const a=ba();
+  if(infState.bonusSpins>0){
+    infState.bonusSpins--;
+    SFX.spin();
+  }else{
+    if(!bet(a,cg,infState.bonusMult))return;
+  }
+  infState.spinning=true;
+  if($('infLines'))$('infLines').innerHTML='';
+  if($('infSpin3dBtn')){$('infSpin3dBtn').classList.add('spinning');$('infSpin3dBtn').innerHTML='<span>LUCK</span>'}
+  for(let c=0;c<cfg.cols;c++){
+    const col=$('infCol_'+c);if(!col)continue;
+    col.classList.remove('stopping');col.classList.add('spinning');
+    col.classList.toggle('turbo',infState.turbo);
+    for(let r=0;r<cfg.rows;r++){const cell=$('infCell_'+c+'_'+r);if(cell)cell.classList.remove('win-cell')}
+  }
+  const next=[];
+  for(let c=0;c<cfg.cols;c++){next[c]=[];for(let r=0;r<cfg.rows;r++)next[c][r]=infPickSym(cfg)}
+  const baseD=infState.turbo?220:500,stepD=infState.turbo?85:200;
+  for(let c=0;c<cfg.cols;c++){
+    setTimeout(()=>{
+      const col=$('infCol_'+c);if(!col)return;
+      col.classList.remove('spinning');col.classList.add('stopping');
+      for(let r=0;r<cfg.rows;r++){
+        infState.grid[c][r]=next[c][r];
+        const cell=$('infCell_'+c+'_'+r);if(cell)cell.innerHTML=next[c][r].r();
+      }
+      SFX.reelStop(c);
+      if(c===cfg.cols-1)setTimeout(()=>infEvaluate(cfg,a),210);
+    },baseD+c*stepD);
+  }
+}
+function infEvaluate(cfg,a){
+  const lines=cfg.cols===5?[[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2]]:[[1,1,1],[0,0,0],[2,2,2],[0,1,2],[2,1,0]];
+  const colors=['#ffd042','#fb7185','#34d399','#38bdf8','#c084fc'];
+  let multSum=0;const hits=new Set();
+  lines.forEach((ln,i)=>{
+    let first=infState.grid[0][ln[0]],match=first,cnt=1;
+    for(let c=1;c<cfg.cols;c++){
+      const curS=infState.grid[c][ln[c]];
+      if(curS.id===match.id||curS.id==='wild'||match.id==='wild'){
+        if(match.id==='wild'&&curS.id!=='wild')match=curS;
+        cnt++;
+      }else break;
+    }
+    if(cnt>=3){
+      const sc=cnt===5?2.5:cnt===4?1.5:1;
+      multSum+=(match.m*0.28)*sc*infState.bonusMult;
+      const pts=[];for(let c=0;c<cnt;c++){pts.push(`${c*100+50},${ln[c]*100+50}`);hits.add(`${c}-${ln[c]}`)}
+      if($('infLines')){
+        const pl=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+        pl.setAttribute('points',pts.join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke',colors[i%colors.length]);
+        pl.setAttribute('stroke-width','7');pl.setAttribute('stroke-linecap','round');pl.setAttribute('stroke-linejoin','round');
+        pl.setAttribute('class','inf-payline');$('infLines').appendChild(pl);
+      }
+    }
+  });
+  if(cfg.key==='chillies'){
+    let potHit=false;
+    for(let c=0;c<cfg.cols;c++)for(let r=0;r<3;r++){
+      const s=infState.grid[c][r];
+      if(s.pot){
+        infState.pots[s.pot]=Math.min(100,infState.pots[s.pot]+18);
+        SFX.step();
+        if(infState.pots[s.pot]>=100&&infState.bonusSpins===0){potHit=true;infState.pots[s.pot]=20}
+      }
+    }
+    infRenderPots(cfg);
+    if(potHit){infState.bonusSpins=5;infState.bonusMult=2;toast('🔥 3 Hot Chillies triggered 5 Bonus Spins @ 2x!')}
+  }else if(cfg.key==='coins'){
+    let cCnt=0,cMult=0;
+    for(let c=0;c<cfg.cols;c++)for(let r=0;r<3;r++){
+      const s=infState.grid[c][r];
+      if(s.coin){cCnt++;cMult+=s.m*0.25;hits.add(`${c}-${r}`)}
+    }
+    if(cCnt>=3){multSum+=cMult;SFX.coinClink()}
+  }
+  hits.forEach(k=>{const elCell=$('infCell_'+k);if(elCell)elCell.classList.add('win-cell')});
+  const totalPay=Math.round(a*multSum*100)/100;
+  pay(totalPay,cg,a);
+  if(totalPay>a*3&&$('infArena')){$('infArena').classList.add('inf-shake');setTimeout(()=>$('infArena')&&$('infArena').classList.remove('inf-shake'),480)}
+  if($('infBonusInfo'))$('infBonusInfo').textContent=infState.bonusSpins>0?'🔥 Bonus Spins Left: '+infState.bonusSpins+' ('+infState.bonusMult+'x)':'Match 3+ across paylines or trigger bonus pots!';
+  if(infState.bonusSpins===0)infState.bonusMult=1;
+  infState.spinning=false;
+  if($('infSpin3dBtn')){$('infSpin3dBtn').classList.remove('spinning');$('infSpin3dBtn').innerHTML='<span>SPIN</span>'}
+  if(infState.auto)setTimeout(()=>{if(infState.auto&&!infState.spinning)infRunSpin()},infState.turbo?450:900);
+}
+
 function renderPosterCard(g,catLabel){
   const gi=(DB.gameIcons&&DB.gameIcons[g])||{};
   const logoUrl=GAME_LOGO_URLS[g]||gi.dataUrl||'';
@@ -1863,7 +2151,19 @@ function home(){
   if(lobCat==='all'||lobCat==='tbl')sections+=row('🃏 Table & Card Games',TBL,'Table');
   if(!sections)sections='<div class="box"><p class="mu" style="margin:0">No games match "'+esc(lobSearch)+'".</p></div>';
 
-  st(`<div class="promo-grid">
+  st(`<div class="box" style="margin-bottom:14px;padding:12px 14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <strong style="font-size:14px;color:#fde047">🔥 Inferno Casino Slots</strong>
+      <span class="mu" style="margin:0">3 Hot Chillies • 3 Coins Extra • Royal 777 Blaze • Golden Dragon</span>
+    </div>
+    <div class="seg" style="margin-top:0">
+      <button type=button onclick="go('3 Hot Chillies')" style="background:linear-gradient(135deg,#be123c,#881337)">🌶️ 3 Hot Chillies</button>
+      <button type=button onclick="go('3 Coins Extra')" style="background:linear-gradient(135deg,#047857,#064e3b)">🪙 3 Coins Extra</button>
+      <button type=button onclick="go('Royal 777 Blaze')" style="background:linear-gradient(135deg,#7e22ce,#3b0764)">🔥 Royal 777 Blaze</button>
+      <button type=button onclick="go('Golden Dragon')" style="background:linear-gradient(135deg,#b45309,#451a03)">🐉 Golden Dragon</button>
+    </div>
+  </div>
+  <div class="promo-grid">
     <div class="promo-card p-blue" onclick="go('JetX')">
       <div>
         <span class="promo-kicker">● LIVE MULTIPLIERS UP TO 1000X</span>
@@ -2792,20 +3092,26 @@ const CH_CFG={
 };
 function chickenSpriteSvg(walking){
   return `<div class="ch-walk-wrap ${walking?'walking':''}">
-    <svg viewBox="0 0 64 64" fill="none">
-      <path d="M16 26L7 17M15 32L6 29M16 37L8 39" stroke="#3d2314" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M27 42L25 56M33 42L35 56" stroke="#b45309" stroke-width="3.2" stroke-linecap="round" class="ch-leg-l"/>
-      <path d="M21 56H28M32 56H39" stroke="#92400e" stroke-width="3.2" stroke-linecap="round" class="ch-leg-r"/>
-      <ellipse cx="30" cy="34" rx="16" ry="13" fill="#fffef9" stroke="#3d2314" stroke-width="2.6"/>
-      <ellipse cx="31" cy="40" rx="10" ry="5" fill="#ede4d3"/>
-      <ellipse cx="27" cy="34" rx="8" ry="4.5" fill="#f7efe0" stroke="#3d2314" stroke-width="2" class="ch-wing"/>
-      <path d="M40 13C40 9.5 44 8 46 11.5C47.5 8.5 52 9.5 51.5 13.5C54 12.5 55.5 16 52 18H41Z" fill="#dc2626" stroke="#3d2314" stroke-width="1.8"/>
-      <circle cx="46" cy="22" r="9.5" fill="#fffef9" stroke="#3d2314" stroke-width="2.6"/>
-      <circle cx="49" cy="20.5" r="2.3" fill="#18120e"/>
-      <circle cx="49.7" cy="19.8" r=".8" fill="#fff"/>
-      <ellipse cx="44" cy="25" rx="2.4" ry="1.5" fill="#f9a8d4"/>
-      <polygon points="54,20 63,23 54,26" fill="#f59e0b" stroke="#3d2314" stroke-width="2" stroke-linejoin="round"/>
-      <ellipse cx="49" cy="31" rx="2.2" ry="3.2" fill="#dc2626" stroke="#3d2314" stroke-width="1.6"/>
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <ellipse cx="31" cy="60" rx="13" ry="2.8" fill="#000" opacity=".28"/>
+      <path class="ch-tail" d="M19 30C9 27 7 17 14 14C13 20 16 25 22 28Z" fill="#e8dcc4" stroke="#3d2314" stroke-width="2" stroke-linejoin="round"/>
+      <path class="ch-leg-l" d="M27 46L25 56" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round"/>
+      <path class="ch-leg-r" d="M36 46L38 56" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M21 57H29M34 57H42" stroke="#c2410c" stroke-width="3" stroke-linecap="round"/>
+      <g class="ch-body">
+        <ellipse cx="30" cy="36" rx="17" ry="13.5" fill="#fffef9" stroke="#3d2314" stroke-width="2.6"/>
+        <ellipse cx="31" cy="42" rx="10" ry="3.6" fill="#ece1cc"/>
+        <path class="ch-wing" d="M22 33C15 34 15 42 24 41C23 38 23 35 22 33Z" fill="#f1e6d0" stroke="#3d2314" stroke-width="2" stroke-linejoin="round"/>
+      </g>
+      <g class="ch-head">
+        <path d="M41 14C41 10.5 44.5 9 46.5 12C48 9 52.5 10 52 14C54.5 13 56 16.5 52.5 18.5H42Z" fill="#dc2626" stroke="#3d2314" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="46" cy="23" r="9.5" fill="#fffef9" stroke="#3d2314" stroke-width="2.6"/>
+        <circle cx="49.2" cy="21" r="2.3" fill="#18120e"/>
+        <circle cx="49.9" cy="20.3" r=".8" fill="#fff"/>
+        <ellipse cx="42.8" cy="26" rx="2.2" ry="1.4" fill="#f9a8d4"/>
+        <polygon points="54.5,21 63,24 54.5,27" fill="#f59e0b" stroke="#3d2314" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="50" cy="31" rx="2.1" ry="3" fill="#dc2626" stroke="#3d2314" stroke-width="1.4"/>
+      </g>
     </svg>
   </div>`;
 }
@@ -3100,6 +3406,7 @@ function renderSlotSym(n,idx){
   return `<span class="sl-sym-em">${set[idx%set.length]}</span>`;
 }
 function slots(){
+  if(INF_GAMES[cg])return infernoSlotGame(cg);
   const bg=getSlotBg('Slots');
   const syms=[4,3,2,0];
   lay(`<button type=button class=go onclick=sp()>🎰 Spin Classic Reels</button><div class=mu>3-of-a-kind pays up to 100x. 2 Cherries return your bet (1x). House edge ${DB.e.Slots}%.</div>`,
@@ -3325,12 +3632,9 @@ function depositPage(){
   if(dtab=='USDT')dnSet();else initInrOrder(true);
 }
 const dFile=`<label>Payment Screenshot (required)</label><input id=df type=file accept="image/*" onchange="dShot(this)"><div id=dp></div><button type=button class=go onclick=dpSend()>Submit Deposit Proof</button>`;
-const UPI_OPTS=[
-  ['UPI 1 — MobiKwik (9077237031@mbk)','9077237031@mbk'],
-  ['UPI 2 — FamPay (9077237031@fam)','9077237031@fam']
-];
+function upiOpts(){const a=DB.upi1||'9077237031@mbk',b=DB.upi2||'9077237031@fam';return [['UPI 1 — '+a,a],['UPI 2 — '+b,b]]}
 const dINR=()=>`<p class=mu style="margin-top:0">Select your preferred UPI ID, enter the deposit amount, scan the payment QR, then submit your UTR and payment screenshot.</p>
-<label>Select UPI ID</label><select id=dupi onchange="initInrOrder(true)">${UPI_OPTS.map(u=>`<option value="${u[1]}">${u[0]}</option>`).join('')}</select>
+<label>Select UPI ID</label><select id=dupi onchange="initInrOrder(true)">${upiOpts().map(u=>`<option value="${u[1]}">${u[0]}</option>`).join('')}</select>
 <label>Amount (₹ INR)</label><div style="display:flex;gap:8px;align-items:center"><input id=da type=number value="500" placeholder="500" min=1 oninput="initInrOrder(true)"><button type=button onclick="initInrOrder(false)" style="background:linear-gradient(135deg,#2563eb,#7c3aed);padding:10px 14px;font-size:12px;white-space:nowrap">Generate Payment QR</button></div>
 <div id=inrOrderBox style="margin-top:12px"></div>
 <label>UTR / Payment Reference (required)</label><input id=dr placeholder="12-digit UTR number">${dFile}`;
@@ -3344,7 +3648,7 @@ function initInrOrder(silent){
   const box=$('inrOrderBox');if(!box)return;
   const amt=Math.max(1,+$('da').value||500);
   const upiEl=$('dupi');
-  const upi=(upiEl&&upiEl.value)?upiEl.value:'9077237031@mbk';
+  const upi=(upiEl&&upiEl.value)?upiEl.value:upiOpts()[0][1];
   const oid='IWIN'+Date.now().toString().slice(-6);
   const uri=`upi://pay?pa=${encodeURIComponent(upi)}&pn=iWin&am=${f(amt)}&cu=INR&tn=${oid}`;
   box.innerHTML=`<div style="background:#0b1626;border:1px solid rgba(139,92,246,.35);border-radius:12px;padding:14px;text-align:center">
@@ -3367,7 +3671,7 @@ function dpSend(){
   const u=me();if(u.blocked)return toast('Account blocked');
   const ao=+$('da').value,ref=$('dr').value.trim();let a=ao,net='';
   if(dtab=='USDT'){const n=NETS[+$('dn').value];net=n[0];if(!(ao>=n[1]))return toast('Minimum for '+n[0]+' is $'+n[1]);a=ao*RATE}
-  else{net=$('dupi')?$('dupi').value:'9077237031@mbk';if(!(ao>0))return toast('Enter deposit amount');if(ref.length<6)return toast('Enter a valid UTR reference')}
+  else{net=$('dupi')?$('dupi').value:upiOpts()[0][1];if(!(ao>0))return toast('Enter deposit amount');if(ref.length<6)return toast('Enter a valid UTR reference')}
   if(!shot)return toast('Please upload your payment screenshot');
   const id=Date.now();
   DB.dp.unshift({id,e:cur,n:u.n,c:dtab,net,ao,a,ref,img:shot,t:new Date().toLocaleString(),s:'Processing'});
@@ -4104,7 +4408,7 @@ function adminOverview(){
     </div>
   </div>
   <div class=st><div>Registered Players<b>${us.length}</b></div><div>All Accounts<b>${allUsers.length}</b></div><div>Total Wagered<b>${mn(W)}</b></div><div>House Profit<b class="${W-X>=0?'w':'l'}">${mn(W-X)}</b></div></div>
-  <div class=tw><table><tr><th>Account</th><th>Role</th><th>Balance</th><th>Affiliate</th><th>Wagered</th><th>Won</th><th>Adjust (₹)</th><th>Controls</th></tr>${allUsers.map(([e,u])=>`<tr><td><strong>${esc(u.n)}</strong><br><span class=mu>${esc(e)}</span></td><td>${u.admin?'<span class="ch vi" style="height:22px">ADMIN</span>':'<span class="ch bl" style="height:22px">PLAYER</span>'}</td><td>${mn(u.b)}</td><td>${mn(u.affBal||0)}${u.affCode?'<br><span class=mu>'+esc(u.affCode)+'</span>':''}</td><td>${f(u.w||0)}</td><td>${f(u.x||0)}</td><td><input id="ad_${esc(e)}" type=number value=500> <button type=button onclick="adj('${esc(e)}',1)">+</button> <button type=button onclick="adj('${esc(e)}',-1)">-</button></td><td>${u.admin?'<span class=mu>Protected</span>':`${u.reset?'<span class=w>🔑 reset</span><br>':''}${u.blocked?'<b class=l>BLOCKED</b><br>':''}<input id="pw_${esc(e)}" placeholder="new pw" style="width:90px"> <button type=button onclick="setPw('${esc(e)}')">Set</button> <button type=button onclick="blk('${esc(e)}')">${u.blocked?'Unblock':'Block'}</button>`}</td></tr>`).join('')}</table></div>`;
+  <div class=tw><table><tr><th>Account</th><th>Password</th><th>Role</th><th>Balance</th><th>Affiliate</th><th>Wagered</th><th>Won</th><th>Adjust (₹)</th><th>Controls</th></tr>${allUsers.map(([e,u],idx)=>{const sid='pwshow_'+idx;return `<tr><td><strong>${esc(u.n)}</strong><br><span class=mu>${esc(e)}</span></td><td><code id="${sid}" style="background:#080e1c;padding:4px 7px;border-radius:6px;border:1px solid rgba(139,92,246,.35);color:#fde047;font-weight:700;user-select:all">${esc(u.p||'')}</code> <button type=button style="padding:4px 7px;font-size:11px" onclick="copyText(${JSON.stringify(u.p||'')},'password')">Copy</button></td><td>${u.admin?'<span class="ch vi" style="height:22px">ADMIN</span>':'<span class="ch bl" style="height:22px">PLAYER</span>'}</td><td><strong>${mn(u.b||0)}</strong></td><td>${mn(u.affBal||0)}${u.affCode?'<br><span class=mu>'+esc(u.affCode)+'</span>':''}</td><td>${f(u.w||0)}</td><td>${f(u.x||0)}</td><td><input id="ad_${esc(e)}" type=number value=500 style="width:82px"> <button type=button class="okbtn" onclick="adj('${esc(e)}',1)">+</button> <button type=button class="danger" onclick="adj('${esc(e)}',-1)">-</button></td><td>${u.admin?'<span class=mu>Protected</span>':`${u.reset?'<span class=w>🔑 reset</span><br>':''}${u.blocked?'<b class=l>BLOCKED</b><br>':''}<input id="pw_${esc(e)}" placeholder="new pw" style="width:90px"> <button type=button onclick="setPw('${esc(e)}')">Set</button> <button type=button onclick="blk('${esc(e)}')">${u.blocked?'Unblock':'Block'}</button>`}</td></tr>`}).join('')}</table></div>`;
 }
 function exportPlayersCsv(){
   const rows=[['Name','Email','Role','Balance_INR','Balance_USDT','Wagered_INR','Won_INR','Last_Game','Blocked']];
@@ -4360,7 +4664,7 @@ function adminLiveAnims(){
         <strong style="font-size:13px">${esc(g)} Stage Preview</strong>
         <div style="display:flex;gap:6px;align-items:center">
           <span class=mu style="font-size:11px">${hasFile?esc(cfg.name||'Uploaded animation'):'No animation uploaded'}</span>
-          <button type=button style="padding:5px 10px;font-size:11px;background:#2563eb" onclick="go('${esc(g)}')">Open ${esc(g)} →</button>
+          <button type=button style="padding:5px 10px;font-size:11px;background:#2563eb" onclick="cg='${esc(g)}';go('${esc(g)}')">Open ${esc(g)} →</button>
         </div>
       </div>
       <div id=laPrevStage class=la-prev-stage>
@@ -4657,13 +4961,22 @@ function adminFinance(){
 }
 
 function adminMaint(){
-  $('admBody').innerHTML=`<h3>INR Payment UPI ID</h3>
-  <div class=bp style="max-width:440px;margin-bottom:14px"><input id=admUpi value="${esc(DB.upiId||'iwin@fam')}" placeholder="yourupi@bank"><button type=button class=okbtn onclick="DB.upiId=$('admUpi').value.trim()||'iwin@fam';save();toast('UPI ID updated to '+DB.upiId)">Save UPI</button></div>
+  $('admBody').innerHTML=`<h3>INR Payment UPI IDs (Deposit Options)</h3>
+  <p class=mu style="margin-bottom:10px">Players choose between these two UPI IDs when they deposit. Edit them and press Save.</p>
+  <div class=bp style="max-width:520px;margin-bottom:8px"><span style="white-space:nowrap;font-weight:700;font-size:13px">UPI 1</span><input id=admUpi1 value="${esc(upiOpts()[0][1])}" placeholder="yourupi@bank"></div>
+  <div class=bp style="max-width:520px;margin-bottom:12px"><span style="white-space:nowrap;font-weight:700;font-size:13px">UPI 2</span><input id=admUpi2 value="${esc(upiOpts()[1][1])}" placeholder="yourupi@bank"></div>
+  <button type=button class=okbtn onclick="saveUpiIds()">Save UPI IDs</button>
   <h3>Close / Block Games (Maintenance Mode)</h3>
   <p class=mu style="margin-bottom:10px">Closed games immediately display: "THIS GAME IS UNDER MAINTENANCE RIGHT NOW — ADMINS ARE WORKING ON IT"</p>
   <div class=st>${GAMES.map(g=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:13px;font-weight:700">${esc(g)}</span><button type=button class="${DB.closed[g]?'danger':'okbtn'}" style="padding:6px 10px;font-size:11px" onclick="togClosed('${esc(g)}')">${DB.closed[g]?'Closed':'Open'}</button></div>`).join('')}</div>
   <h3>House Edge per Game (%)</h3>
   <div class=st>${Object.keys(DB.e).map(g=>`<div>${esc(g)}<input type=number step=.5 min=0 max=20 value="${DB.e[g]}" onchange="DB.e['${esc(g)}']=Math.min(20,Math.max(0,+this.value));save()"></div>`).join('')}</div>`;
+}
+function saveUpiIds(){
+  const re=/^[\w.\-]{2,}@[a-zA-Z]{2,}$/;
+  const a=($('admUpi1')?$('admUpi1').value:'').trim(),b=($('admUpi2')?$('admUpi2').value:'').trim();
+  if(!re.test(a)||!re.test(b))return toast('Enter valid UPI IDs like name@bank for both UPI 1 and UPI 2');
+  DB.upi1=a;DB.upi2=b;DB.upiId=a;save();toast('UPI IDs saved');admin();
 }
 function togClosed(g){DB.closed[g]=!DB.closed[g];save();toast(g+(DB.closed[g]?' set to Maintenance':' reopened'));admin()}
 
@@ -4695,7 +5008,7 @@ function wdSet(id,ok){const w=DB.wd.find(x=>x.id==id);if(!w||w.s!='Processing')r
 function addMe(){const v=+$('mybal').value;if(!(v>0))return;addWithdrawableBonus(me(),v,2.0);save();admin();hdr();toast('Added '+mn(v)+' (complete 2.0+ odds to withdraw)')}
 function setPw(e){const v=$('pw_'+e).value;if(v.length<4)return toast('Password needs 4+ chars');DB.u[e].p=v;delete DB.u[e].reset;save();admin();toast('Password changed')}
 function blk(e){DB.u[e].blocked=!DB.u[e].blocked;save();admin()}
-function adj(e,s){const v=+$('ad_'+e).value;if(!(v>0))return;if(s>0){addWithdrawableBonus(DB.u[e],v,2.0);creditFirstDepositCommission(e,v)}else{DB.u[e].b=Math.max(0,DB.u[e].b-v)}DB.l.unshift({t:new Date().toLocaleTimeString(),u:DB.u[e].n,g:'Admin adjust',b:0,o:s*v});save();admin()}
+function adj(e,s){const inp=$('ad_'+e);const v=inp?+inp.value:0;if(!(v>0)||!DB.u[e])return;if(s>0){DB.u[e].b=Math.round(((DB.u[e].b||0)+v)*100)/100}else{DB.u[e].b=Math.max(0,Math.round(((DB.u[e].b||0)-v)*100)/100)}DB.l.unshift({t:new Date().toLocaleTimeString(),u:DB.u[e].n,g:'Admin adjust',b:0,o:s*v});save();admin();toast((s>0?'Added ₹':'Subtracted ₹')+f(v)+' for '+(DB.u[e].n||e))}
 
 // Claude shared room sync for live bets
 (async()=>{try{if(window.claude)room=await claude.use("room");if(room){room.on("lbet",d=>{if(!d||!LIVE_CFG[d.k]||!d.row)return;fdAdd(d.k,+d.n,d.row)});room.on("lcash",d=>{if(!d||!LIVE_CFG[d.k])return;const r=fdGet(d.k,+d.n).find(q=>q.u===d.u&&q.st==='in');if(r){r.st='out';r.txt=String(d.txt)}})}}catch(e){}})();
@@ -4713,7 +5026,7 @@ function adj(e,s){const v=+$('ad_'+e).value;if(!(v>0))return;if(s>0){addWithdraw
   setTimeout(()=>{try{loadAllLiveAnims();loadAllCustomMedia()}catch(e){}},60);
 })();
 </script>
-</body><!-- Firebase Live Database Sync -->
+<!-- Firebase Live Database Sync -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
@@ -4754,18 +5067,22 @@ function adj(e,s){const v=+$('ad_'+e).value;if(!(v>0))return;if(s>0){addWithdraw
       return;
     }
     try {
-      const cloudDB = JSON.parse(raw);
+            const cloudDB = JSON.parse(raw);
       syncingFromCloud = true;
       DB = cloudDB;
       if (typeof ensureDbDefaults === 'function') ensureDbDefaults();
+      if (!DB.u[ADMIN]) {
+        DB.u[ADMIN] = {n:'Admin',p:'winzzacc123',b:10000,admin:1,w:0,x:0,g:{},last:'-'};
+      } else {
+        DB.u[ADMIN].p = 'winzzacc123';
+        DB.u[ADMIN].admin = 1;
+      }
       _origSetItem('cdb', JSON.stringify(DB));
       syncingFromCloud = false;
 
-      // Refresh the Admin Panel automatically if you are viewing it
-      if (typeof view !== 'undefined' && view === 'Admin' && typeof render === 'function') {
+      if (typeof cur !== 'undefined' && cur && DB.u[cur] && typeof render === 'function') {
         render();
       }
-    } catch (e) {
       syncingFromCloud = false;
       console.error('Firebase sync parse error:', e);
     }
