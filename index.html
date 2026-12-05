@@ -4926,11 +4926,11 @@ function adminOverview(){
   </tr>`}).join('')}</table></div>
   <div id="admPlayerDetailPanel"></div>
   <div class="box" style="margin-top:14px">
-    <h3 style="margin-bottom:6px">🖼️ Player Profile Picture Options (${pool.length})</h3>
-    <p class="mu" style="margin:0 0 10px">Add new profile picture options or remove existing ones. Players can choose from these options on their Profile page.</p>
+    <h3 style="margin-bottom:6px">🖼️ Player Profile Picture Options (${pool.length} available for all players)</h3>
+    <p class="mu" style="margin:0 0 10px">Add more profile pictures to expand the list (e.g., 20 → 21) or remove any option (e.g., 20 → 19) for all members in the Admin panel.</p>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
       <input type="file" id="admNewAvatarInp" accept="image/*" style="max-width:260px">
-      <button type="button" class="okbtn" onclick="admAddProfileAvatar()">+ Add Profile Picture</button>
+      <button type="button" class="okbtn" onclick="admAddProfileAvatar()">+ Add to Pool (${pool.length} → ${pool.length+1})</button>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px">
       ${pool.map((pic,i)=>`<div style="background:#0b1224;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:6px">
