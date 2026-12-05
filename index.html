@@ -900,6 +900,9 @@ function ensureDbDefaults(){
   if(!Array.isArray(DB.spinWinners))DB.spinWinners=[];
   if(!Array.isArray(DB.esportsMatches))DB.esportsMatches=[];
   if(!Array.isArray(DB.esportsBets))DB.esportsBets=[];
+  const LM=DB.limits||{};
+  DB.limits={depInr:LM.depInr!=null?LM.depInr:1,depNet:(Array.isArray(LM.depNet)&&LM.depNet.length===4)?LM.depNet:[3,5,10,10],wdInr:LM.wdInr!=null?LM.wdInr:1500,wdUsdt:LM.wdUsdt!=null?LM.wdUsdt:15,locked:!!LM.locked};
+  DB.dp.forEach(d=>{if(d.s==='Approved')delete d.img});
 }
 ensureDbDefaults();
 let activeFreeBetId=null;
@@ -1122,7 +1125,7 @@ function mountLiveAnim(g){
 }
 function saveSession(email,vw){try{if(email)localStorage.setItem('iwin_cur',email);else localStorage.removeItem('iwin_cur');if(vw)localStorage.setItem('iwin_view',vw)}catch(e){}}
 function logoutApp(){saveSession(null,'Home');cur=null;view='Home';authUI()}
-const save=()=>{try{localStorage.setItem('cdb',JSON.stringify(DB))}catch(e){}},me=()=>DB.u[cur],ed=g=>(+DB.e[g]||2)/100;
+const save=()=>{try{DB._ts=Math.max(Date.now(),(DB._ts||0)+1);localStorage.setItem('cdb',JSON.stringify(DB))}catch(e){}},me=()=>DB.u[cur],ed=g=>(+DB.e[g]||2)/100;
 
 const LIVE_GAMES=['Crash','Aviator','JetX','Wingo','Ice Fishing','Jhandi Munda'];
 const ORIG=['Crash','Aviator','JetX','Wingo','Ice Fishing','Jhandi Munda','Dice','Limbo','Plinko','Mines','Chicken Road','Hi-Lo','Coin Flip','Lucky Wheel','Keno','Quick Bingo'];
@@ -3635,6 +3638,7 @@ const NETS=[
   ['SPL (Solana)',10,'9tykwgZD1nLXsCWNPUDMFjp37jsPH2j9obeE2rzGdUyv']
 ];
 let dtab='INR',wtab='INR',shot=null;
+function lim(){return DB.limits||{depInr:1,depNet:[3,5,10,10],wdInr:1500,wdUsdt:15,locked:false}}
 const dA=d=>d.c=='USDT'?f(d.ao)+'$ USDT':f(d.a)+'₹ INR';
 const wA=w=>w.c=='USDT'?`${f(w.ao)}$ USDT (${f(w.a)}₹)`:`${f(w.a)}₹ INR`;
 
@@ -3650,11 +3654,11 @@ const dFile=`<label>Payment Screenshot (required)</label><input id=df type=file 
 function upiOpts(){const a=DB.upi1||'9077237031@mbk',b=DB.upi2||'9077237031@fam';return [['UPI 1 — '+a,a],['UPI 2 — '+b,b]]}
 const dINR=()=>`<p class=mu style="margin-top:0">Select your preferred UPI ID, enter the deposit amount, scan the payment QR, then submit your UTR and payment screenshot.</p>
 <label>Select UPI ID</label><select id=dupi onchange="initInrOrder(true)">${upiOpts().map(u=>`<option value="${u[1]}">${u[0]}</option>`).join('')}</select>
-<label>Amount (₹ INR)</label><div style="display:flex;gap:8px;align-items:center"><input id=da type=number value="500" placeholder="500" min=1 oninput="initInrOrder(true)"><button type=button onclick="initInrOrder(false)" style="background:linear-gradient(135deg,#2563eb,#7c3aed);padding:10px 14px;font-size:12px;white-space:nowrap">Generate Payment QR</button></div>
+<label>Amount (₹ INR) · Min ₹${lim().depInr}</label><div style="display:flex;gap:8px;align-items:center"><input id=da type=number value="500" placeholder="500" min=${lim().depInr} oninput="initInrOrder(true)"><button type=button onclick="initInrOrder(false)" style="background:linear-gradient(135deg,#2563eb,#7c3aed);padding:10px 14px;font-size:12px;white-space:nowrap">Generate Payment QR</button></div>
 <div id=inrOrderBox style="margin-top:12px"></div>
 <label>UTR / Payment Reference (required)</label><input id=dr placeholder="12-digit UTR number">${dFile}`;
 const dUSDT=()=>`<p class=mu style="margin-top:0">Direct Tether (USDT) wallet deposit — select your network below, transfer funds, and upload your payment screenshot.</p>
-<label>Select Network</label><select id=dn onchange="dnSet()">${NETS.map((n,i)=>`<option value=${i}>${n[0]} (~$${n[1]} min)</option>`).join('')}</select>
+<label>Select Network</label><select id=dn onchange="dnSet()">${NETS.map((n,i)=>`<option value=${i}>${n[0]} (~$${lim().depNet[i]} min)</option>`).join('')}</select>
 <div id=dnb></div>
 <label>Amount (USDT)</label><input id=da type=number placeholder="10" step=any>
 <label>Transaction Hash / TXID (optional)</label><input id=dr placeholder="TXID">${dFile}`;
@@ -3678,15 +3682,15 @@ function initInrOrder(silent){
 }
 function dnSet(){
   const n=NETS[+$('dn').value];
-  $('dnb').innerHTML=`<div class=mu style="margin-top:8px">Token: <b>Tether (USDT)</b> · Minimum: <b>~$${n[1]}</b></div><div class=addr>${n[2]}</div><button type=button onclick="cp('${n[2]}')" style="padding:7px 12px;font-size:12px">Copy Address</button><div class=nt style="font-size:12px">Send only USDT on ${n[0]}. Other tokens or networks will be lost.</div>`;
+  $('dnb').innerHTML=`<div class=mu style="margin-top:8px">Token: <b>Tether (USDT)</b> · Minimum: <b>~$${lim().depNet[+$('dn').value]}</b></div><div class=addr>${n[2]}</div><button type=button onclick="cp('${n[2]}')" style="padding:7px 12px;font-size:12px">Copy Address</button><div class=nt style="font-size:12px">Send only USDT on ${n[0]}. Other tokens or networks will be lost.</div>`;
 }
 function cp(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Copied: '+t),()=>toast('Select and copy'));else toast('Select and copy')}
 function dShot(i){const f0=i.files[0];if(!f0)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,720/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);shot=c.toDataURL('image/jpeg',.55);$('dp').innerHTML=`<img src="${shot}" style="max-width:140px;border-radius:8px;margin:6px 0">`};im.src=r.result};r.readAsDataURL(f0)}
 function dpSend(){
   const u=me();if(u.blocked)return toast('Account blocked');
   const ao=+$('da').value,ref=$('dr').value.trim();let a=ao,net='';
-  if(dtab=='USDT'){const n=NETS[+$('dn').value];net=n[0];if(!(ao>=n[1]))return toast('Minimum for '+n[0]+' is $'+n[1]);a=ao*RATE}
-  else{net=$('dupi')?$('dupi').value:upiOpts()[0][1];if(!(ao>0))return toast('Enter deposit amount');if(ref.length<6)return toast('Enter a valid UTR reference')}
+  if(dtab=='USDT'){const ni=+$('dn').value,n=NETS[ni],dmin=lim().depNet[ni];net=n[0];if(!(ao>=dmin))return toast('Minimum for '+n[0]+' is $'+dmin);a=ao*RATE}
+  else{net=$('dupi')?$('dupi').value:upiOpts()[0][1];if(!(ao>0))return toast('Enter deposit amount');if(ao<lim().depInr)return toast('Minimum deposit is ₹'+lim().depInr);if(ref.length<6)return toast('Enter a valid UTR reference')}
   if(!shot)return toast('Please upload your payment screenshot');
   const id=Date.now();
   DB.dp.unshift({id,e:cur,n:u.n,c:dtab,net,ao,a,ref,img:shot,t:new Date().toLocaleString(),s:'Processing'});
@@ -3720,7 +3724,7 @@ function withdraw(){
     <div class=st>
       <div>Balance<b>${isUsdt?'$'+f(u.b/RATE):f(u.b)+'₹'}</b></div>
       <div>Available to withdraw<b class=w>${isUsdt?'$'+f(avUsd):f(av)+'₹'}</b></div>
-      <div>Minimum<b>${isUsdt?'$15 USDT':'1500₹ INR'}</b></div>
+      <div>Minimum<b>${isUsdt?'$'+lim().wdUsdt+' USDT':'₹'+lim().wdInr+' INR'}</b></div>
     </div>
     <p class=mu>Only funds you added and wagered at odds of 1.1x or higher can be withdrawn. Exchange rate: 1$ USDT = ₹${RATE}. Wagered: ${f(Math.min(u.dep||0,u.wq||0))}₹ of ${f(u.dep||0)}₹.</p>
     <div id=wnote></div>
@@ -3728,12 +3732,12 @@ function withdraw(){
       <label>Method</label><div class=seg><button type=button class=on style="display:flex;align-items:center;gap:8px;justify-content:center"><svg style="width:26px;height:26px"><use href="#s-upi"/></svg>UPI FAST</button></div>
       <label>UPI ID</label><input id=wu placeholder="name@bank">
       <label>UPI name</label><input id=wn placeholder="Account holder name">
-      <label>Amount (₹ INR)</label><input id=wa type=number placeholder="1500" min=1500>
+      <label>Amount (₹ INR)</label><input id=wa type=number placeholder="${lim().wdInr}" min=${lim().wdInr}>
     `:`
       <label>Method</label><div class=seg><button type=button class=on style="display:flex;align-items:center;gap:8px;justify-content:center"><svg style="width:26px;height:26px"><use href="#s-usdt"/></svg>CRYPTO (Tether USDT)</button></div>
       <label>Select Network</label><select id=wnet>${NETS.map(n=>`<option value="${esc(n[0])}">${esc(n[0])}</option>`).join('')}</select>
       <label>Your Wallet Address</label><input id=waddr placeholder="Paste your USDT wallet address">
-      <label>Amount ($ USDT · Min $15)</label><input id=wa type=number placeholder="15" min=15 step=any>
+      <label>Amount ($ USDT · Min $${lim().wdUsdt})</label><input id=wa type=number placeholder="${lim().wdUsdt}" min=${lim().wdUsdt} step=any>
     `}
     <button type=button class=go onclick=wdSend()>Request Withdrawal</button>
   </div>
@@ -3745,7 +3749,7 @@ function wdSend(){
   if(wtab==='USDT'){
     const ao=+$('wa').value,net=$('wnet').value,addr=$('waddr').value.trim();
     if(addr.length<12)return toast('Enter a valid wallet address');
-    if(!(ao>=15))return toast('Minimum USDT withdrawal is $15');
+    if(!(ao>=lim().wdUsdt))return toast('Minimum USDT withdrawal is $'+lim().wdUsdt);
     const aInr=Math.round(ao*RATE*100)/100;
     if(aInr>av+0.01){
       const wg=Math.min(u.dep||0,u.wq||0),m=aInr>u.b?'Not enough balance for this withdrawal.':aInr>(u.dep||0)?'Only funds you added can be withdrawn. Limit: $'+f((u.dep||0)/RATE)+' USDT.':'Wager requirement not met. Wager ₹'+f(aInr-wg)+' more at 1.1x+ odds.';
@@ -3757,7 +3761,7 @@ function wdSend(){
   }else{
     const a=+$('wa').value,id=$('wu').value.trim(),nm=$('wn').value.trim();
     if(!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(id))return toast('Enter valid UPI ID');if(nm.length<2)return toast('Enter UPI name');
-    if(!(a>=1500))return toast('Minimum withdrawal is 1500₹');
+    if(!(a>=lim().wdInr))return toast('Minimum withdrawal is ₹'+lim().wdInr);
     if(a>av){
       const wg=Math.min(u.dep||0,u.wq||0),m=a>u.b?'Not enough balance for this withdrawal.':a>(u.dep||0)?'Only funds you added can be withdrawn. Limit: '+f(u.dep||0)+'₹.':'You have not completed the 1.1x odds wager. Wager '+f(a-wg)+'₹ more at 1.1x+ odds.';
       $('wnote').innerHTML='<div class=nt>⚠ '+m+'</div>';return toast('Wager not completed');
@@ -4970,9 +4974,46 @@ function toggleGiftCode(i){if(!DB.gifts[i])return;DB.gifts[i].active=!DB.gifts[i
 function deleteGiftCode(i){if(!DB.gifts[i])return;DB.gifts.splice(i,1);save();toast('Deleted gift code');adminGifts()}
 
 function adminFinance(){
+  const L=lim();
+  const dis=L.locked?' disabled':'';
   const p=DB.dp.filter(d=>d.s=='Processing'),pw=DB.wd.filter(w=>w.s=='Processing');
-  $('admBody').innerHTML=`<h3>Deposit requests (${p.length} processing)</h3><div class=tw><table><tr><th>Time</th><th>Player</th><th>Amount</th><th>Network</th><th>Ref / UTR</th><th>Proof</th><th></th></tr>${p.map(d=>`<tr><td>${d.t}</td><td>${esc(d.n)}</td><td>${dA(d)}</td><td>${esc(d.net||'INR UPI')}</td><td>${esc(d.ref||'-')}</td><td>${d.img?`<img class=th src="${d.img}" onclick="viewImg(${d.id})">`:'-'}</td><td><button type=button class=okbtn onclick="dpSet(${d.id},1)">Accept</button> <button type=button class=danger onclick="dpSet(${d.id},0)">Reject</button></td></tr>`).join('')||'<tr><td colspan=7>No processing deposits</td></tr>'}</table></div>
-  <h3>Withdrawal requests (${pw.length} pending)</h3><div class=tw><table><tr><th>Time</th><th>Player</th><th>Amount</th><th>Destination</th><th>Method</th><th></th></tr>${pw.map(w=>`<tr><td>${w.t}</td><td>${esc(w.n)}</td><td>${wA(w)}</td><td>${esc(w.upi)}</td><td>${esc(w.nm)}</td><td><button type=button class=okbtn onclick="wdSet(${w.id},1)">Paid</button> <button type=button class=danger onclick="wdSet(${w.id},0)">Reject</button></td></tr>`).join('')||'<tr><td colspan=6>No pending withdrawals</td></tr>'}</table></div>`;
+  const dh=DB.dp.filter(d=>d.s!='Processing'),wh=DB.wd.filter(w=>w.s!='Processing');
+  const stAdm=s=>(s=='Approved'||s=='Paid')?'<b style="color:#28d27c">✔ Approved by admin</b>':'<b style="color:#ff4d4f">✖ Rejected by admin</b>';
+  $('admBody').innerHTML=`<div class="box" style="margin-bottom:14px;border-color:${L.locked?'#f59e0b':'rgba(139,92,246,.35)'}">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      <h3 style="margin:0">💰 Minimum Deposit &amp; Withdrawal Limits</h3>
+      <button type=button class="${L.locked?'danger':'okbtn'}" style="padding:8px 12px;font-size:12px" onclick="togLimitsLock()">${L.locked?'🔒 LOCKED · tap to unlock':'🔓 UNLOCKED · tap to lock'}</button>
+    </div>
+    <p class=mu style="margin:0 0 10px">These minimums are enforced on every player deposit and withdrawal request. While locked, the amounts cannot be edited.</p>
+    <div class=st>
+      <div>Min deposit INR (₹)<input id=limDepInr type=number min=0 step=any value="${L.depInr}"${dis}></div>
+      ${NETS.map((n,i)=>`<div>Min deposit USDT · ${esc(n[0])} ($)<input id=limNet${i} type=number min=0 step=any value="${L.depNet[i]}"${dis}></div>`).join('')}
+      <div>Min withdrawal INR (₹)<input id=limWdInr type=number min=0 step=any value="${L.wdInr}"${dis}></div>
+      <div>Min withdrawal USDT ($)<input id=limWdUsdt type=number min=0 step=any value="${L.wdUsdt}"${dis}></div>
+    </div>
+    <button type=button class=okbtn onclick="saveLimits()"${dis}>Save limits</button>
+  </div>
+  <h3>Deposit requests (${p.length} processing)</h3><div class=tw><table><tr><th>Time</th><th>Player</th><th>Amount</th><th>Network</th><th>Ref / UTR</th><th>Proof</th><th></th></tr>${p.map(d=>`<tr><td>${d.t}</td><td>${esc(d.n)}<br><span class=mu>${esc(d.e)}</span></td><td>${dA(d)}</td><td>${esc(d.net||'INR UPI')}</td><td>${esc(d.ref||'-')}</td><td>${d.img?`<img class=th src="${d.img}" onclick="viewImg(${d.id})">`:'-'}</td><td><button type=button class=okbtn onclick="dpSet(${d.id},1)">Accept</button> <button type=button class=danger onclick="dpSet(${d.id},0)">Reject</button></td></tr>`).join('')||'<tr><td colspan=7>No processing deposits</td></tr>'}</table></div>
+  <h3>Withdrawal requests (${pw.length} pending)</h3><div class=tw><table><tr><th>Time</th><th>Player</th><th>Amount</th><th>Destination</th><th>Method</th><th></th></tr>${pw.map(w=>`<tr><td>${w.t}</td><td>${esc(w.n)}<br><span class=mu>${esc(w.e)}</span></td><td>${wA(w)}</td><td>${esc(w.upi)}</td><td>${esc(w.nm)}</td><td><button type=button class=okbtn onclick="wdSet(${w.id},1)">Paid</button> <button type=button class=danger onclick="wdSet(${w.id},0)">Reject</button></td></tr>`).join('')||'<tr><td colspan=6>No pending withdrawals</td></tr>'}</table></div>
+  <h3 style="margin-top:22px">Deposit history (${dh.length})</h3><p class=mu style="margin:0 0 8px">Approved and rejected deposits. Screenshots are removed once a deposit is approved.</p>
+  <div class=tw><table><tr><th>Time</th><th>Name</th><th>Email</th><th>UTR</th><th>Amount</th><th>Status</th></tr>${dh.map(d=>`<tr><td>${d.t}</td><td>${esc(d.n)}</td><td>${esc(d.e)}</td><td>${esc(d.ref||'-')}</td><td>${dA(d)}</td><td>${stAdm(d.s)}</td></tr>`).join('')||'<tr><td colspan=6>No approved or rejected deposits yet</td></tr>'}</table></div>
+  <h3 style="margin-top:22px">Withdrawal history (${wh.length})</h3><p class=mu style="margin:0 0 8px">Approved and rejected withdrawals.</p>
+  <div class=tw><table><tr><th>Time</th><th>Name</th><th>Email</th><th>Amount</th><th>UPI ID / Address</th><th>Status</th></tr>${wh.map(w=>`<tr><td>${w.t}</td><td>${esc(w.n)}</td><td>${esc(w.e)}</td><td>${wA(w)}</td><td>${esc(w.upi)}</td><td>${stAdm(w.s)}</td></tr>`).join('')||'<tr><td colspan=6>No approved or rejected withdrawals yet</td></tr>'}</table></div>`;
+}
+function saveLimits(){
+  const L=lim();
+  if(L.locked)return toast('Limits are locked. Unlock them to edit.');
+  const g=id=>{const el=$(id);return el&&el.value.trim()!==''?+el.value:NaN};
+  const v={depInr:g('limDepInr'),depNet:NETS.map((n,i)=>g('limNet'+i)),wdInr:g('limWdInr'),wdUsdt:g('limWdUsdt')};
+  const ok=x=>typeof x==='number'&&isFinite(x)&&x>=0;
+  if(!ok(v.depInr)||!ok(v.wdInr)||!ok(v.wdUsdt)||!v.depNet.every(ok))return toast('Enter a valid amount (0 or more) in every box');
+  DB.limits={depInr:v.depInr,depNet:v.depNet,wdInr:v.wdInr,wdUsdt:v.wdUsdt,locked:false};
+  save();toast('Deposit & withdrawal limits saved');admin();
+}
+function togLimitsLock(){
+  const L=lim();
+  DB.limits=Object.assign({},L,{locked:!L.locked});
+  save();toast(DB.limits.locked?'Limits locked':'Limits unlocked');admin();
 }
 function adminMaint(){
   const loOn=isLowOdds();
@@ -5027,8 +5068,8 @@ function adminReplySupport(e){
   save();toast('Reply sent to player');admin();
 }
 
-function dpSet(id,ok){const d=DB.dp.find(x=>x.id==id);if(!d||d.s!='Processing')return;d.s=ok?'Approved':'Rejected';if(ok){const u=DB.u[d.e];if(u){u.b+=d.a;u.dep=(u.dep||0)+d.a;creditFirstDepositCommission(d.e,d.a)}}save();admin()}
-function wdSet(id,ok){const w=DB.wd.find(x=>x.id==id);if(!w||w.s!='Processing')return;w.s=ok?'Paid':'Rejected';if(!ok){const u=DB.u[w.e];if(u){u.b+=w.a;u.dep=(u.dep||0)+w.a;u.wq=(u.wq||0)+w.a}}save();admin()}
+function dpSet(id,ok){const d=DB.dp.find(x=>x.id==id);if(!d||d.s!='Processing')return;d.s=ok?'Approved':'Rejected';if(ok){delete d.img;const u=DB.u[d.e];if(u){u.b+=d.a;u.dep=(u.dep||0)+d.a;creditFirstDepositCommission(d.e,d.a)}}save();toast(ok?'Deposit approved by admin':'Deposit rejected');admin()}
+function wdSet(id,ok){const w=DB.wd.find(x=>x.id==id);if(!w||w.s!='Processing')return;w.s=ok?'Paid':'Rejected';if(!ok){const u=DB.u[w.e];if(u){u.b+=w.a;u.dep=(u.dep||0)+w.a;u.wq=(u.wq||0)+w.a}}save();toast(ok?'Withdrawal approved by admin':'Withdrawal rejected and refunded');admin()}
 function addMe(){const v=+$('mybal').value;if(!(v>0))return;addWithdrawableBonus(me(),v,2.0);save();admin();hdr();toast('Added '+mn(v)+' (complete 2.0+ odds to withdraw)')}
 function setPw(e){const v=$('pw_'+e).value;if(v.length<4)return toast('Password needs 4+ chars');DB.u[e].p=v;delete DB.u[e].reset;save();admin();toast('Password changed')}
 function blk(e){DB.u[e].blocked=!DB.u[e].blocked;save();admin()}
@@ -5050,7 +5091,7 @@ function adj(e,s){const inp=$('ad_'+e);const v=inp?+inp.value:0;if(!(v>0)||!DB.u
   setTimeout(()=>{try{loadAllLiveAnims();loadAllCustomMedia()}catch(e){}},60);
 })();
 </script>
-<!-- Firebase Live Database Sync -->
+<!-- Firebase Live Database Sync (merge-safe) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
@@ -5068,49 +5109,96 @@ function adj(e,s){const inp=$('ad_'+e);const v=inp?+inp.value:0;if(!(v>0)||!DB.u
 
   firebase.initializeApp(firebaseConfig);
   const fbRef = firebase.database().ref('iwin_cdb');
-
   const _origSetItem = localStorage.setItem.bind(localStorage);
-  let syncingFromCloud = false;
+  let cloudReady = false, errShown = false;
 
-  // Automatically push every localStorage 'cdb' save to Firebase
-  localStorage.setItem = function(key, val) {
-    _origSetItem(key, val);
-    if (key === 'cdb' && !syncingFromCloud) {
-      fbRef.set(val).catch(err => console.error('Firebase save error:', err));
+  function showErr(e){
+    console.error('Cloud sync error:', e);
+    if(!errShown && typeof toast === 'function'){
+      errShown = true;
+      toast('Cloud sync failed. Check the internet connection and Firebase rules.');
     }
+  }
+  function clone(o){ return JSON.parse(JSON.stringify(o || {})); }
+  // Signature of the parts that matter for admin and player views
+  function sigOf(o){
+    return JSON.stringify({
+      u: Object.keys(o.u || {}).sort(),
+      dp: (o.dp || []).map(function(x){ return x.id + ':' + x.s; }).sort(),
+      wd: (o.wd || []).map(function(x){ return x.id + ':' + x.s; }).sort()
+    });
+  }
+  // Keep records from both sides. A decided request (Approved/Rejected/Paid) beats a Processing one.
+  function unionById(base, other){
+    const m = new Map();
+    (base || []).forEach(function(x){ m.set(String(x.id), x); });
+    (other || []).forEach(function(x){
+      const k = String(x.id), ex = m.get(k);
+      if(!ex) m.set(k, x);
+      else if(ex.s === 'Processing' && x.s && x.s !== 'Processing') m.set(k, x);
+    });
+    return Array.from(m.values()).sort(function(a, b){ return Number(b.id) - Number(a.id); });
+  }
+  function mergeChat(b, o){
+    const out = Object.assign({}, o || {}, b || {});
+    Object.keys(out).forEach(function(k){
+      if(b && b[k] && o && o[k]){
+        const bm = b[k].msgs || [];
+        const seen = new Set(bm.map(function(m){ return m.t + '|' + m.from + '|' + m.text; }));
+        const extra = (o[k].msgs || []).filter(function(m){ return !seen.has(m.t + '|' + m.from + '|' + m.text); });
+        out[k] = Object.assign({}, b[k], { msgs: bm.concat(extra) });
+      }
+    });
+    return out;
+  }
+  // The newer copy is the base; anything only the other copy has is added, never dropped.
+  function mergeDB(local, cloud){
+    const base = (cloud._ts || 0) >= (local._ts || 0) ? cloud : local;
+    const other = base === cloud ? local : cloud;
+    const B = clone(base), O = clone(other);
+    B.u = Object.assign({}, O.u || {}, B.u || {});
+    B.dp = unionById(B.dp, O.dp);
+    B.wd = unionById(B.wd, O.wd);
+    B.chat = mergeChat(B.chat, O.chat);
+    return B;
+  }
+  function pushCloud(str){
+    try{ fbRef.set(str || JSON.stringify(DB)).catch(showErr); }
+    catch(e){ showErr(e); }
+  }
+  function applyCloud(raw){
+    let cloud;
+    try{ cloud = JSON.parse(raw); }catch(e){ showErr(e); return; }
+    if(!cloud || typeof cloud !== 'object') return;
+    const beforeSig = sigOf(DB || {});
+    const beforeMe = JSON.stringify(DB && DB.u ? DB.u[cur] : null);
+    DB = mergeDB(DB || {u:{},e:{},l:[]}, cloud);
+    ensureDbDefaults();
+    if(!DB.u[ADMIN]) DB.u[ADMIN] = {n:'Admin',p:'winzzacc123',b:10000,admin:1,w:0,x:0,g:{},last:'-'};
+    else { DB.u[ADMIN].p = 'winzzacc123'; DB.u[ADMIN].admin = 1; }
+    _origSetItem('cdb', JSON.stringify(DB));
+    // This device holds records the cloud doesn't have yet: send the combined copy up
+    if(sigOf(DB) !== sigOf(cloud)) pushCloud(JSON.stringify(DB));
+    // Redraw only when something this screen shows has changed, and never while typing
+    const changedMe = JSON.stringify(DB.u[cur] || null) !== beforeMe;
+    const changedList = sigOf(DB) !== beforeSig;
+    const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if(!typing && typeof render === 'function' && cur && DB.u[cur] &&
+       (changedMe || (view === 'Admin' && changedList))) render();
+  }
+
+  // Local saves go up only after the cloud copy has been read once, so a fresh page can't overwrite it
+  localStorage.setItem = function(key, val){
+    _origSetItem(key, val);
+    if(key === 'cdb' && cloudReady) pushCloud(val);
   };
 
-  // Pull live updates from Firebase across all devices
-  fbRef.on('value', function(snap) {
+  fbRef.on('value', function(snap){
     const raw = snap.val();
-    if (!raw) {
-      // First-time seed: push current DB to Firebase
-      if (typeof DB !== 'undefined' && DB) {
-        fbRef.set(JSON.stringify(DB)).catch(()=>{});
-      }
-      return;
-    }
-    try {
-            const cloudDB = JSON.parse(raw);
-      syncingFromCloud = true;
-      DB = cloudDB;
-      if (typeof ensureDbDefaults === 'function') ensureDbDefaults();
-      if (!DB.u[ADMIN]) {
-        DB.u[ADMIN] = {n:'Admin',p:'winzzacc123',b:10000,admin:1,w:0,x:0,g:{},last:'-'};
-      } else {
-        DB.u[ADMIN].p = 'winzzacc123';
-        DB.u[ADMIN].admin = 1;
-      }
-      _origSetItem('cdb', JSON.stringify(DB));
-      syncingFromCloud = false;
-
-      if (typeof cur !== 'undefined' && cur && DB.u[cur] && typeof render === 'function') {
-        render();
-      }
-      syncingFromCloud = false;
-      console.error('Firebase sync parse error:', e);
-    }
-  });
+    cloudReady = true;
+    if(!raw){ if(DB) pushCloud(JSON.stringify(DB)); return; }
+    applyCloud(typeof raw === 'string' ? raw : JSON.stringify(raw));
+  }, function(err){ showErr(err); });
 })();
 </script>
 </body>
