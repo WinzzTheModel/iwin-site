@@ -5058,5 +5058,26 @@ function adj(e,s){const inp=$('ad_'+e);const v=inp?+inp.value:0;if(!(v>0)||!DB.u
   });
 })();
 </script>
+
+<script>
+window.addEventListener('load', function(){
+  setTimeout(function(){
+    var app = document.getElementById('app');
+    if(app && (!app.innerHTML || app.innerHTML.trim() === '')){
+      try{
+        if(typeof render === 'function' && typeof cur !== 'undefined' && cur){
+          render();
+        }else if(typeof authUI === 'function'){
+          authUI();
+        }else{
+          app.innerHTML = '<div style="padding:24px;color:#fff;font-family:sans-serif"><h3>iWin Casino</h3><p>Page initialized. Reload if needed.</p></div>';
+        }
+      }catch(e){
+        app.innerHTML = '<div style="padding:24px;color:#fff;font-family:sans-serif"><h3>iWin Casino</h3><p>Startup recovery: ' + String(e && e.message || e) + '</p></div>';
+      }
+    }
+  }, 120);
+});
+</script>
 </body>
 </html>
