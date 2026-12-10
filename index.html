@@ -5791,6 +5791,13 @@ const firebaseConfig = {
   function m3(b, l, s, key){
     if(deq(l, b)) return s;
     if(deq(s, b)) return l;
+    // Wallet balances are changed by increments/decrements (admin adjustments,
+    // deposits, wins, bets). If two devices changed the same balance since the
+    // last common cloud snapshot, combine both deltas instead of letting the
+    // last writer erase the other device's update.
+    if(key === 'b' && Number.isFinite(Number(b)) && Number.isFinite(Number(l)) && Number.isFinite(Number(s))){
+      return Math.max(0, Math.round((Number(b) + (Number(l)-Number(b)) + (Number(s)-Number(b))) * 100) / 100);
+    }
     if(Array.isArray(l) || Array.isArray(s)){
       const B = Array.isArray(b) ? b : [], L = Array.isArray(l) ? l : [], S = Array.isArray(s) ? s : [];
       if(B.concat(L, S).every(function(x){ return isObj(x) && x.id !== undefined; })) return mergeById(B, L, S, key);
@@ -5883,7 +5890,11 @@ const firebaseConfig = {
     _origSetItem(key, val);
     if(key === 'cdb' && cloudReady) pushCloud();
   };
-  try{ firebase.database().ref('.info/connected').on('value', function(s){ console.log('Cloud connected:', s.val()); }); }catch(e){}
+  try{ firebase.database().ref('.info/connected').on('value', function(s){
+    var connected=!!s.val();
+    console.log('iWin main database connection:', connected ? 'CONNECTED' : 'DISCONNECTED');
+    if(!connected) console.warn('Main account/balance sync is offline. Presence may still be using a different database path/rule.');
+  }); }catch(e){ console.error('Could not monitor Firebase connection:',e); }
   document.addEventListener('focusout', function(){
     if(!window.__iwinCloudRefreshPending)return;
     setTimeout(function(){
