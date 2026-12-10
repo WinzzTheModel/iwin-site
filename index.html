@@ -959,6 +959,9 @@ function ensureDbDefaults(){
   DB.limits={depInr:LM.depInr!=null?LM.depInr:1,depNet:(Array.isArray(LM.depNet)&&LM.depNet.length===4)?LM.depNet:[3,5,10,10],wdInr:LM.wdInr!=null?LM.wdInr:1500,wdUsdt:LM.wdUsdt!=null?LM.wdUsdt:15,locked:!!LM.locked};
   if(!Array.isArray(DB.playerBets))DB.playerBets=[];
   if(DB.lowOddsMode==null)DB.lowOddsMode=false;
+  if(DB.balancedMode==null)DB.balancedMode=false;
+  if(DB.balLowStreak==null)DB.balLowStreak=0;
+  if(!DB.balHighTarget)DB.balHighTarget=6+(Math.random()<0.5?0:1);
   if(DB.siteMaintenance==null)DB.siteMaintenance=false;
   if(!DB.removedGames)DB.removedGames={};if(!DB.closed)DB.closed={};if(!DB.flagT)DB.flagT={};
   if(!Array.isArray(DB.avatarPool)||!DB.avatarPool.length)DB.avatarPool=DEFAULT_PROFILE_AVATARS.slice();
@@ -1255,6 +1258,7 @@ const xAt=ms=>Math.pow(1.035,ms/100);
 function liveOvKey(k,n){return k+'::'+n}
 function wingoColor(d){return (d===0||d===5)?'Violet':(d%2===1?'Green':'Red')}
 function isLowOdds(){return !!(DB&&DB.lowOddsMode);}
+function isBalancedMode(){return !!(DB&&DB.balancedMode);}
 function isSiteMaintenance(){return !!(DB&&DB.siteMaintenance);}
 function isGameRemoved(g){return !!(DB&&DB.removedGames&&DB.removedGames[g]);}
 function markFlag(k){DB.flagT=DB.flagT||{};DB.flagT[k]=Date.now();}
@@ -1267,6 +1271,13 @@ function togLowOdds(){
   if(DB.lowOddsMode)DB.balancedMode=false;
   save();
   toast('Low Odds Mode (1.03x–1.30x): '+(DB.lowOddsMode?'ON':'OFF'));
+  admin();
+}
+function togBalancedMode(){
+  DB.balancedMode=!DB.balancedMode;
+  if(DB.balancedMode){DB.lowOddsMode=false;DB.balMemo={};DB.balLowStreak=0;DB.balHighTarget=6+(Math.random()<0.5?0:1)}
+  save();
+  toast('Balanced Mode: '+(DB.balancedMode?'ON (0.0–1.30x mostly, 2.0–4.0x after 6–7 low odds)':'OFF'));
   admin();
 }
 function togChickenAlwaysLoss(){
@@ -1282,6 +1293,27 @@ function togSiteMaintenance(){
   toast('Website Maintenance Mode: '+(DB.siteMaintenance?'ON (Non-admins blocked)':'OFF'));
   admin();
 }
+/* Balanced Mode: each crash round gets ONE value, computed once and remembered. Nothing is recomputed on redraws. */
+function balancedCrashValue(k,n){
+  if(!DB.balMemo||typeof DB.balMemo!=='object')DB.balMemo={};
+  let st=DB.balMemo[k];
+  if(!st||typeof st.last!=='number'){st={last:n-1,streak:0,target:6+(Math.random()<0.5?0:1),vals:{}};DB.balMemo[k]=st}
+  if(st.vals[n]!==undefined)return st.vals[n];
+  if(n<=st.last)return Math.round((1.01+rnd(n,37)*0.29)*100)/100;
+  if(n-st.last>3000){st.last=n-3000;st.streak=0}
+  let v=1.01;
+  for(let r=st.last+1;r<=n;r++){
+    if(st.streak>=st.target){st.streak=0;st.target=6+(Math.random()<0.5?0:1);v=Math.round((2.0+Math.random()*2.0)*100)/100}
+    else{st.streak++;v=Math.round((1.01+Math.random()*0.29)*100)/100}
+    st.vals[r]=v;
+  }
+  st.last=n;
+  Object.keys(st.vals).forEach(key=>{if(+key<n-200)delete st.vals[key]});
+  DB.balLowStreak=st.streak;DB.balHighTarget=st.target;
+  save();
+  return v;
+}
+
 function capLowOddsPay(a,g,b){
   const stake=Math.round((Number(b)||0)*100)/100;
   let payout=Math.round((Number(a)||0)*100)/100;
@@ -1304,6 +1336,9 @@ function liveOutcome(k,n){
     if(ov!==undefined&&ov!==''&&!isNaN(+ov))return Math.max(1.01,Math.min(1000,Math.round(+ov*100)/100));
     if(isLowOdds()){
       return randLowOddsMult(rnd(n,cfg.sd));
+    }
+    if(isBalancedMode()){
+      return Math.max(1.01,balancedCrashValue(k,n));
     }
     const r=rnd(n,cfg.sd);
     if(r>=0.9999)return 1000;
@@ -5524,6 +5559,7 @@ function togLimitsLock(){
 }
 function adminMaint(){
   const loOn=isLowOdds();
+  const balOn=isBalancedMode();
   const siteMaintOn=isSiteMaintenance();
   $('admBody').innerHTML=`<div class="box" style="border-color:${loOn?'#ef4444':'rgba(139,92,246,.35)'};background:${loOn?'rgba(127,29,29,.28)':'rgba(19,29,52,.92)'}">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
@@ -5532,6 +5568,15 @@ function adminMaint(){
         <p class=mu style="margin:0">When ON, odds stay within 1.03x to 1.30x.</p>
       </div>
       <button type=button class="${loOn?'danger':'okbtn'}" style="min-width:170px;padding:12px 16px;font-size:13px" onclick="togLowOdds()">${loOn?'🔴 LOW ODDS: ON':'🟢 LOW ODDS: OFF'}</button>
+    </div>
+  </div>
+  <div class="box" style="border-color:${balOn?'#38bdf8':'rgba(139,92,246,.35)'};background:${balOn?'rgba(14,116,144,.22)':'rgba(19,29,52,.92)'}">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h3 style="margin:0 0 4px">⚖️ Balanced Mode</h3>
+        <p class=mu style="margin:0">Mainly low odds (0.0 to 1.30x), with high odds (2.0 to 4.0x) after 6 or 7 low odds (Streak: ${DB.balLowStreak||0} / Target: ${DB.balHighTarget||6}).</p>
+      </div>
+      <button type=button class="${balOn?'okbtn':''}" style="min-width:170px;padding:12px 16px;font-size:13px" onclick="togBalancedMode()">${balOn?'🔵 BALANCED: ON':'⚪ BALANCED: OFF'}</button>
     </div>
   </div>
   <div class="box" style="border-color:${DB.chAlwaysLoss?'#ef4444':'rgba(139,92,246,.35)'};background:${DB.chAlwaysLoss?'rgba(127,29,29,.28)':'rgba(19,29,52,.92)'}">
