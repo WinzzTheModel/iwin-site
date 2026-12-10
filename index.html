@@ -876,18 +876,9 @@ function getUserByNameOrEmail(nameOrEmail){
   }
   return null;
 }
-function avatarHtml(u,sizePx,extraStyle){
-  const url=ensureUserAvatar(u);
-  const sz=sizePx||34;
-  return `<img src="${url}" alt="${esc((u&&u.n)||'Avatar')}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(167,139,250,.55);flex-shrink:0;display:block;${extraStyle||''}">`;
-}
-function avatarHtmlByIdentity(email,name,sizePx,extraStyle){
-  const found=(email&&DB.u&&DB.u[email])?DB.u[email]:(getUserByNameOrEmail(name)||{}).user;
-  if(found)return avatarHtml(found,sizePx,extraStyle);
-  const fallback=DEFAULT_PROFILE_AVATARS[Math.abs(String(name||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0))%DEFAULT_PROFILE_AVATARS.length]||LOGO_SRC;
-  const sz=sizePx||34;
-  return `<img src="${fallback}" alt="${esc(name||'Player')}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(167,139,250,.55);flex-shrink:0;display:block;${extraStyle||''}">`;
-}
+/* Profile pictures are turned off: these return nothing so no avatar is drawn anywhere */
+function avatarHtml(){return ''}
+function avatarHtmlByIdentity(){return ''}
 
 const RATE=104,rt=()=>me()&&me().cc=='USDT'?RATE:1,mn=n=>rt()>1?'$'+f(n/RATE):'₹'+f(n);
 const ba=()=>{
@@ -972,6 +963,7 @@ function ensureDbDefaults(){
   if(DB.balLowStreak==null)DB.balLowStreak=0;
   if(!DB.balHighTarget)DB.balHighTarget=6+(Math.random()<0.5?0:1);
   if(DB.siteMaintenance==null)DB.siteMaintenance=false;
+  if(!DB.removedGames)DB.removedGames={};if(!DB.closed)DB.closed={};if(!DB.flagT)DB.flagT={};
   if(!Array.isArray(DB.avatarPool)||!DB.avatarPool.length)DB.avatarPool=DEFAULT_PROFILE_AVATARS.slice();
   if(!Array.isArray(DB.casinoBets))DB.casinoBets=[];
   DB.dp.forEach(d=>{if(d.s==='Approved')delete d.img});
@@ -1268,6 +1260,8 @@ function wingoColor(d){return (d===0||d===5)?'Violet':(d%2===1?'Green':'Red')}
 function isLowOdds(){return !!(DB&&DB.lowOddsMode);}
 function isBalancedMode(){return !!(DB&&DB.balancedMode);}
 function isSiteMaintenance(){return !!(DB&&DB.siteMaintenance);}
+function isGameRemoved(g){return !!(DB&&DB.removedGames&&DB.removedGames[g]);}
+function markFlag(k){DB.flagT=DB.flagT||{};DB.flagT[k]=Date.now();}
 function randLowOddsMult(rVal){
   const u=(typeof rVal==='number'&&isFinite(rVal))?Math.max(0,Math.min(0.999999,rVal)):Math.random();
   return Math.round((1.03+u*0.27)*100)/100;
@@ -1294,7 +1288,7 @@ function togChickenAlwaysLoss(){
 }
 
 function togSiteMaintenance(){
-  DB.siteMaintenance=!DB.siteMaintenance;
+  DB.siteMaintenance=!DB.siteMaintenance;markFlag('site');
   save();
   toast('Website Maintenance Mode: '+(DB.siteMaintenance?'ON (Non-admins blocked)':'OFF'));
   admin();
@@ -1745,10 +1739,13 @@ function initLandingEvents(initialMode){
   $('lpQsBtn').addEventListener('click',()=>setMode('up',true));setMode(initialMode==='up'?'up':'in',false);
 
   function renderLpSlots(cat){
+    window.iwinLobbyCat=cat||'popular';
+    window.iwinRenderLobbySlots=renderLpSlots;
     const entry=LP_SLOTS[cat]||LP_SLOTS.popular;$('lpCatDesc').textContent=entry.desc;const grid=$('lpGamesGrid');grid.innerHTML='';
     entry.games.forEach(g=>{
+      const liveCount=window.iwinLiveCounts&&Number.isFinite(window.iwinLiveCounts[g.title])?window.iwinLiveCounts[g.title]:0;
       const btn=document.createElement('button');btn.type='button';btn.className='lp-game-tile';
-      btn.innerHTML=`<div class="lp-game-top"><span class="lp-game-sym">${g.symbol}</span><span class="lp-game-tag">${g.tag}</span></div><div class="lp-game-name">${esc(g.title)}</div><div class="lp-game-meta"><span>RTP ${g.rtp}</span><span style="display:inline-flex;align-items:center;gap:5px"><span class="lp-dot-live" style="width:6px;height:6px"></span>${g.players}</span></div>`;
+      btn.innerHTML=`<div class="lp-game-top"><span class="lp-game-sym">${g.symbol}</span><span class="lp-game-tag">${g.tag}</span></div><div class="lp-game-name">${esc(g.title)}</div><div class="lp-game-meta"><span>RTP ${g.rtp}</span><span style="display:inline-flex;align-items:center;gap:5px"><span class="lp-dot-live" style="width:6px;height:6px"></span>${liveCount} playing</span></div>`;
       btn.addEventListener('click',()=>{setMode('in',true);toast('Log in to launch '+g.title)});
       grid.appendChild(btn);
     });
@@ -2011,6 +2008,7 @@ function render(){
   if(newNav){newNav.scrollTop=prevNavY}
 
   // Check if the selected game is closed / under maintenance
+  if(GAMES.includes(view)&&isGameRemoved(view)){st('<div class="maint-box"><h2>THIS GAME IS NOT AVAILABLE RIGHT NOW</h2></div>');return;}
   if(GAMES.includes(view)&&DB.closed[view]){
     st(`<div class="maint-box"><div style="font-size:44px">🛠️</div><h2>THIS GAME IS UNDER MAINTENANCE RIGHT NOW</h2><p class="mu" style="font-size:15px;color:#e2e8f0">ADMINS ARE WORKING ON IT</p><button type="button" class="go" style="max-width:220px;margin:18px auto 0" onclick="go('Home')">Back to Lobby</button></div>`);
     return;
@@ -2092,6 +2090,7 @@ function bet(a,g,mult){
   adoptNewerDB();const u=me();if(!u)return false;
   if(isSiteMaintenance()&&!u.admin){toast('Website is under maintenance for players');return false}
   if(DB.closed[g]){toast('THIS GAME IS UNDER MAINTENANCE RIGHT NOW ADMINS ARE WORKING ON IT');return false}
+  if(isGameRemoved(g)){toast('This game is not available right now');return false}
   if(u.blocked){toast('Account blocked');return false}
   a=Math.round((Number(a)||0)*100)/100;
   if(!(a>0)){toast('Enter a valid bet amount');return false}
@@ -2466,7 +2465,7 @@ function calcRun(){
 
 function home(){
   const u=me(),q=lobSearch.trim().toLowerCase();
-  const filt=arr=>q?arr.filter(g=>g.toLowerCase().includes(q)):arr;
+  const filt=arr=>(q?arr.filter(g=>g.toLowerCase().includes(q)):arr).filter(g=>!isGameRemoved(g));
   const card=renderPosterCard;
 
   const cats=[['all','Lobby'],['live','Live Games'],['slots','Slots'],['orig','Originals'],['tbl','Tables']];
@@ -3286,12 +3285,13 @@ function l7Go(){
 let kSel=[];
 function keno(){
   kSel=[3,7,14,22,31];
-  lay(`<button type=button class=go onclick="kGo()">Draw 10 Numbers</button><button type=button onclick="kSel=[];kenoRender()" style="width:100%;margin-top:8px">Clear Picks</button><div class=mu>Pick 1 to 10 numbers out of 40. Match more for huge multipliers!</div>`,
+  lay(`<button type=button class=go onclick="kGo()">Draw 10 Numbers</button><button type=button onclick="kSel=[];kenoRender()" style="width:100%;margin-top:8px">Clear Picks</button><div class=mu>Pick 1 to 10 numbers out of 40. Match more for bigger multipliers!</div><div class=mu id=kpt></div>`,
   `<div class=keno-grid id=kgrid></div>`);
   kenoRender();
 }
 function kenoRender(drawn){
   const g=$('kgrid');if(!g)return;
+  kenoInfo();
   g.innerHTML=Array.from({length:40},(_,i)=>{
     const n=i+1,s=kSel.includes(n),d=drawn&&drawn.includes(n);
     const cls=d&&s?'hit':s?'sel':d?'miss':'';
@@ -3299,14 +3299,43 @@ function kenoRender(drawn){
   }).join('');
 }
 function kTog(n){if(kSel.includes(n))kSel=kSel.filter(x=>x!==n);else if(kSel.length<10)kSel.push(n);kenoRender()}
+/* Fair random helpers: unbiased integers from the browser's cryptographic generator */
+function secureInt(n){
+  const lim=Math.floor(4294967296/n)*n,b=new Uint32Array(1);
+  do{crypto.getRandomValues(b)}while(b[0]>=lim);
+  return b[0]%n;
+}
+function secureDraw(total,count){
+  const a=Array.from({length:total},(_,i)=>i+1);
+  for(let i=a.length-1;i>0;i--){const j=secureInt(i+1);const t=a[i];a[i]=a[j];a[j]=t}
+  return a.slice(0,count);
+}
+/* Keno paytable built from the real odds: 40 numbers, 10 drawn.
+   Total return equals 100% minus the house edge set in the admin panel (default 2%). */
+function kenoTable(picks){
+  const C=(n,k)=>{if(k<0||k>n)return 0;let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r};
+  const P=h=>C(picks,h)*C(40-picks,10-h)/C(40,10);
+  const rtp=1-ed('Keno'),minHit=Math.max(1,Math.ceil(picks/3));
+  const hs=[];for(let h=minHit;h<=picks;h++)if(P(h)>0)hs.push(h);
+  const w=hs.map(h=>Math.pow(P(h),0.6)),tw=w.reduce((x,y)=>x+y,0);
+  const t=Array(picks+1).fill(0);
+  hs.forEach((h,i)=>{t[h]=Math.min(5000,Math.round(rtp*(w[i]/tw)/P(h)*100)/100)});
+  return t;
+}
+function kenoInfo(){
+  const el=$('kpt');if(!el)return;
+  if(!kSel.length){el.textContent='';return}
+  const t=kenoTable(kSel.length);
+  el.innerHTML='Payouts for '+kSel.length+' pick'+(kSel.length>1?'s':'')+': '+t.map((m,h)=>m>0?h+' hit = '+m+'x':'').filter(Boolean).join(' · ');
+}
 function kGo(){
   if(!kSel.length)return toast('Pick at least 1 number');
   const a=ba();if(!bet(a,'Keno'))return;
-  const pool=Array.from({length:40},(_,i)=>i+1).sort(()=>Math.random()-.5).slice(0,10);
+  const pool=secureDraw(40,10);
   const hits=kSel.filter(x=>pool.includes(x)).length;
-  const m=hits===0?0:Math.round((Math.pow(hits/Math.max(1,kSel.length)*3.4,1.65))*100)/100;
+  const m=kenoTable(kSel.length)[hits]||0;
   kenoRender(pool);pay(a*m,'Keno',a);
-  out(m?`Matched ${hits}/${kSel.length} (${m}x) +${mn(a*m-a)}`:`Matched 0/${kSel.length} — Lost`,m>0);
+  out(m?`Matched ${hits}/${kSel.length} (${m}x) ${m>=1?'+':''}${mn(a*m-a)}`:`Matched ${hits}/${kSel.length} — Lost`,m>=1);
 }
 
 // Quick Bingo (NEW)
@@ -3553,7 +3582,7 @@ function pGo(){
   const a=ba();if(!bet(a,'Plinko'))return;
   const rows=pkRows,diff=pkDiff,mults=PLINKO_M[diff][rows],slots=mults.length;
   const W=440,topY=24,botY=306,dx=Math.min(34,(W-44)/slots),dy=(botY-topY)/rows;
-  const path=Array.from({length:rows},(_,idx)=>isLowOdds()?(idx%2===0?(Math.random()<0.35?1:0):(Math.random()<0.65?1:0)):(Math.random()<0.5?1:0));
+  const path=Array.from({length:rows},()=>secureInt(2));
   const slot=path.reduce((q,v)=>q+v,0);
   const plM=Math.round(mults[slot]*(1-ed('Plinko'))/0.99*100)/100;
   let plPaid=false;
@@ -4100,17 +4129,6 @@ function profile(){
         <input id="profNameInp" value="${esc(u.n||'')}" maxlength="32" placeholder="Enter your name" style="max-width:260px">
         <button type="button" class="okbtn" onclick="saveProfileName()">Save Name</button>
       </div>
-      <label>Choose Profile Picture (${pool.length} Options)</label>
-      <div style="display:grid;grid-template-columns:repeat(5,minmax(52px,1fr));gap:8px;max-width:360px;margin:8px 0 14px">
-        ${pool.map((pic,i)=>{
-          const sel=u.avatar===pic;
-          return `<button type="button" onclick="selectProfileAvatar(${i})" style="padding:3px;border-radius:12px;background:${sel?'linear-gradient(135deg,#2563eb,#7c3aed)':'#0b1224'};border:2px solid ${sel?'#93c5fd':'rgba(255,255,255,.14)'};display:flex;align-items:center;justify-content:center"><img src="${pic}" alt="Option ${i+1}" style="width:48px;height:48px;border-radius:9px;object-fit:cover;display:block"></button>`;
-        }).join('')}
-      </div>
-      ${u.admin?`<div style="margin:10px 0 14px;padding:12px;border-radius:10px;background:#0b1626;border:1px solid rgba(167,139,250,.35)">
-        <label style="margin-top:0;color:#c4b5fd">🛡️ Admin Only — Upload Any Custom Profile Photo</label>
-        <input type="file" accept="image/*" onchange="uploadAdminCustomAvatar(this)">
-      </div>`:''}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" onclick="go('Deposit')">Deposit</button>
         <button type="button" onclick="go('Withdraw')">Withdraw</button>
@@ -4547,6 +4565,7 @@ function admin(){
   st(`<h3 style="margin-top:0">Admin Dashboard</h3>
   <div class="adm-tabs">
     <button type=button class="${admTab==='overview'?'on':''}" onclick="admTab='overview';admin()">Players & Stats</button>
+    <button type=button class="${admTab==='online'?'on':''}" onclick="admTab='online';admin()">👥 Online Now</button>
     <button type=button class="${admTab==='live'?'on':''}" onclick="admTab='live';admin()">🎛️ Live Games Control</button>
     <button type=button class="${admTab==='finance'?'on':''}" onclick="admTab='finance';admin()">Deposits & Withdrawals (${pDep+pWd})</button>
     <button type=button class="${admTab==='maint'?'on':''}" onclick="admTab='maint';admin()">🛠️ Maintenance & Edge</button>
@@ -4560,7 +4579,9 @@ function admin(){
   </div>
   <div id="admBody"></div>`);
 
+  if(admTab!=='online'&&window.admPresence)window.admPresence.stop();
   if(admTab==='overview')adminOverview();
+  else if(admTab==='online')adminOnline();
   else if(admTab==='live'){adminLiveControl();admTimer=setInterval(updateAdminLivePreviews,700)}
   else if(admTab==='liveanim')adminLiveAnims();
   else if(admTab==='slots')adminSlotCustomizer();
@@ -4571,6 +4592,45 @@ function admin(){
   else if(admTab==='maint')adminMaint();
   else if(admTab==='icons')adminIcons();
   else adminSupport();
+}
+
+function adminOnline(){
+  $('admBody').innerHTML=`<div class="box">
+    <h3 style="margin-bottom:6px">👥 Online Players — Live</h3>
+    <p class="mu" style="margin:0 0 12px">Shows who is on the site right now and which game they are in. Updates automatically.</p>
+    <div id="onlineSummary" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
+    <div id="onlineBody"><div class="mu">Loading…</div></div>
+  </div>`;
+  window.onlineRefresh=renderOnline;
+  if(window.admPresence)window.admPresence.start();
+  renderOnline();
+  clearInterval(admTimer);
+  admTimer=setInterval(renderOnline,5000);
+}
+function renderOnline(){
+  const body=$('onlineBody'),sum=$('onlineSummary');
+  if(!body)return;
+  const P=window.admPresence;
+  if(!P){body.innerHTML='<div class="mu">Presence tracking is unavailable (Firebase did not load).</div>';return}
+  if(P.error){body.innerHTML='<div class="mu" style="color:#fca5a5">Could not read presence data: '+esc(P.error)+'. Check that your Firebase rules allow read/write on <strong>iwin_presence</strong>.</div>';if(sum)sum.innerHTML='';return}
+  const list=P.list();
+  const fmt=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);return h?h+'h '+(m%60)+'m':m?m+'m '+(s%60)+'s':s+'s'};
+  const now=P.now();
+  const byGame={};let lobby=0;
+  list.forEach(x=>{if(x.g)byGame[x.g]=(byGame[x.g]||0)+1;else lobby++});
+  if(sum)sum.innerHTML=`<span class="ch gr" style="height:26px;padding:0 12px">🟢 ${list.length} online</span>`
+    +Object.keys(byGame).sort((a,b)=>byGame[b]-byGame[a]).map(g=>`<span class="ch vi" style="height:26px;padding:0 12px">${esc(g)}: ${byGame[g]}</span>`).join('')
+    +(lobby?`<span class="ch" style="height:26px;padding:0 12px">Not in a game: ${lobby}</span>`:'');
+  if(!list.length){body.innerHTML='<div class="mu">Nobody is online right now.</div>';return}
+  body.innerHTML=`<div class="tw"><table>
+    <tr><th>Player</th><th>Playing</th><th>Time there</th><th>Last seen</th></tr>
+    ${list.map(x=>`<tr>
+      <td><strong>${esc(x.n)}</strong>${x.a?' <span class="mu">(admin)</span>':''}<br><span class="mu">${esc(x.e)}</span></td>
+      <td>${x.g?`<span class="ch vi" style="height:22px">🎮 ${esc(x.g)}</span>`:`<span class="mu">${esc(x.p||'Browsing')}</span>`}${x.h?' <span class="mu">· tab in background</span>':''}</td>
+      <td>${fmt(now-(x.s||x.t||now))}</td>
+      <td>${fmt(now-(x.t||now))} ago</td>
+    </tr>`).join('')}
+  </table></div>`;
 }
 
 function adminSpinWheel(){
@@ -4852,20 +4912,7 @@ function adminOverview(){
     <td><button type=button style="padding:5px 8px;font-size:11px;background:#0ea5e9" onclick="admOpenPlayerDetail('${esc(e)}','casino')">Casino History</button> <button type=button style="padding:5px 8px;font-size:11px;background:#2563eb" onclick="admOpenPlayerDetail('${esc(e)}','bets')">Other Bets</button> <button type=button style="padding:5px 8px;font-size:11px;background:#7c3aed" onclick="admOpenPlayerDetail('${esc(e)}','tx')">Txns</button> ${u.admin?'<span class=mu>Protected</span>':`${u.reset?'<span class=w>🔑 reset</span><br>':''}${u.blocked?'<b class=l>BLOCKED</b><br>':''}<input id="pw_${esc(e)}" placeholder="new pw" style="width:84px"> <button type=button onclick="setPw('${esc(e)}')">Set</button> <button type=button onclick="blk('${esc(e)}')">${u.blocked?'Unblock':'Block'}</button>`}</td>
   </tr>`}).join('')}</table></div>
   <div id="admPlayerDetailPanel"></div>
-  <div class="box" style="margin-top:14px">
-    <h3 style="margin-bottom:6px">🖼️ Player Profile Picture Options (${pool.length} available for all players)</h3>
-    <p class="mu" style="margin:0 0 10px">Add more profile pictures to expand the list (e.g., 20 → 21) or remove any option (e.g., 20 → 19) for all members in the Admin panel.</p>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-      <input type="file" id="admNewAvatarInp" accept="image/*" style="max-width:260px">
-      <button type="button" class="okbtn" onclick="admAddProfileAvatar()">+ Add to Pool (${pool.length} → ${pool.length+1})</button>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px">
-      ${pool.map((pic,i)=>`<div style="background:#0b1224;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:6px">
-        <img src="${pic}" alt="Avatar ${i+1}" style="width:54px;height:54px;border-radius:8px;object-fit:cover">
-        <button type="button" class="danger" style="padding:3px 7px;font-size:10px;width:100%" onclick="admRemoveProfileAvatar(${i})">Remove</button>
-      </div>`).join('')}
-    </div>
-  </div>`;
+`;
 }
 function admSetPlayerName(email){
   const u=DB.u[email];if(!u)return toast('Player not found');
@@ -5557,7 +5604,7 @@ function adminMaint(){
   <button type=button class=okbtn onclick="saveUpiIds()">Save UPI IDs</button>
   <h3>Close / Block Games (Maintenance Mode)</h3>
   <p class=mu style="margin-bottom:10px">Closed games immediately display: "THIS GAME IS UNDER MAINTENANCE RIGHT NOW — ADMINS ARE WORKING ON IT"</p>
-  <div class=st>${GAMES.map(g=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:13px;font-weight:700">${esc(g)}</span><button type=button class="${DB.closed[g]?'danger':'okbtn'}" style="padding:6px 10px;font-size:11px" onclick="togClosed('${esc(g)}')">${DB.closed[g]?'Closed':'Open'}</button></div>`).join('')}</div>
+  <div class=st>${GAMES.map(g=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:13px;font-weight:700">${esc(g)}</span><button type=button class="${DB.closed[g]?'danger':'okbtn'}" style="padding:6px 10px;font-size:11px" onclick="togClosed('${esc(g)}')">${DB.closed[g]?'Closed':'Open'}</button><button type=button class="${isGameRemoved(g)?'danger':'okbtn'}" style="padding:6px 10px;font-size:11px" onclick="togRemovedGame('${esc(g)}')">${isGameRemoved(g)?'Unremove':'Remove'}</button></div>`).join('')}</div>
   <h3>House Edge per Game (%)</h3>
   <div class=st>${Object.keys(DB.e).map(g=>`<div>${esc(g)}<input type=number step=.5 min=0 max=20 value="${DB.e[g]}" onchange="DB.e['${esc(g)}']=Math.min(20,Math.max(0,+this.value));save()"></div>`).join('')}</div>`;
 }
@@ -5567,7 +5614,8 @@ function saveUpiIds(){
   if(!re.test(a)||!re.test(b))return toast('Enter valid UPI IDs like name@bank for both UPI 1 and UPI 2');
   DB.upi1=a;DB.upi2=b;DB.upiId=a;save();toast('UPI IDs saved');admin();
 }
-function togClosed(g){DB.closed[g]=!DB.closed[g];save();toast(g+(DB.closed[g]?' set to Maintenance':' reopened'));admin()}
+function togClosed(g){DB.closed[g]=!DB.closed[g];markFlag('closed:'+g);save();toast(g+(DB.closed[g]?' set to Maintenance':' reopened'));admin()}
+function togRemovedGame(g){DB.removedGames=DB.removedGames||{};DB.removedGames[g]=!DB.removedGames[g];markFlag('removed:'+g);save();toast(g+(DB.removedGames[g]?' removed from players':' unremoved for players'));admin()}
 
 function adminSupport(){
   const keys=Object.keys(DB.chat);
@@ -5621,27 +5669,46 @@ function adj(e,s){const inp=$('ad_'+e);const v=inp?+inp.value:0;if(!(v>0)||!DB.u
 <script>
 (function(){
 // Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// Import the functions you need from the SDKs you need
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// Import the functions you need from the SDKs you need
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// Import the functions you need from the SDKs you need
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
 
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyA43RtU-Z_J1wwAehgKQsC4rG_PnXDibPM",
-  authDomain: "iwin-2c41f.firebaseapp.com",
-  databaseURL: "https://iwin-2c41f-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "iwin-2c41f",
-  storageBucket: "iwin-2c41f.firebasestorage.app",
-  messagingSenderId: "562407095563",
-  appId: "1:562407095563:web:8e726a3c1fbbd77170f60e",
-  measurementId: "G-RF0M3Y9V5Y"
+  apiKey: "AIzaSyBZ75SzHHCgPO2OnDwsgyc2IxxmoGZODlo",
+  authDomain: "iwin-2-dc57d.firebaseapp.com",
+  databaseURL: "https://iwin-2-dc57d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "iwin-2-dc57d",
+  storageBucket: "iwin-2-dc57d.firebasestorage.app",
+  messagingSenderId: "191480405432",
+  appId: "1:191480405432:web:0a7f79843f85c6096e834d",
+  measurementId: "G-819JSTQ73N"
 };
 
 // Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+
+// Initialize Firebase
+
+// Initialize Firebase
+  if(typeof firebase === 'undefined'){ console.error('Cloud sync is off: the Firebase scripts did not load'); return; }
   firebase.initializeApp(firebaseConfig);
   const fbRef = firebase.database().ref('iwin_cdb');
   const _origSetItem = localStorage.setItem.bind(localStorage);
@@ -5657,94 +5724,264 @@ const analytics = getAnalytics(app);
   function clone(o){ return JSON.parse(JSON.stringify(o || {})); }
   // Signature of the parts that matter for admin and player views
   function sigOf(o){
+    // Include each complete user record, not just account names. The old signature
+    // missed balance/name/role changes, so the admin player table could stay stale.
+    const users = o.u || {};
     return JSON.stringify({
-      u: Object.keys(o.u || {}).sort(),
+      u: Object.keys(users).sort().map(function(email){
+        return [email, JSON.stringify(users[email])];
+      }),
       dp: (o.dp || []).map(function(x){ return x.id + ':' + x.s; }).sort(),
       wd: (o.wd || []).map(function(x){ return x.id + ':' + x.s; }).sort()
     });
   }
-  // Keep records from both sides. A decided request (Approved/Rejected/Paid) beats a Processing one.
-  function unionById(base, other){
-    const m = new Map();
-    (base || []).forEach(function(x){ m.set(String(x.id), x); });
-    (other || []).forEach(function(x){
-      const k = String(x.id), ex = m.get(k);
-      if(!ex) m.set(k, x);
-      else if(ex.s === 'Processing' && x.s && x.s !== 'Processing') m.set(k, x);
-    });
-    return Array.from(m.values()).sort(function(a, b){ return Number(b.id) - Number(a.id); });
+  // lastCloud is the cloud copy this device last read or wrote. It is the base of every merge, so a device
+  // only sends up what it changed, and never sends back an old value it did not change.
+  let lastCloud = null;
+  let lastRaw = null;   // the last cloud string applied, so an echo of our own write is not processed twice
+  function dup(x){ return (x && typeof x === 'object') ? JSON.parse(JSON.stringify(x)) : x; }
+  function isObj(x){ return x !== null && typeof x === 'object' && !Array.isArray(x); }
+  function jk(x){ return JSON.stringify(x); }
+  function deq(a, b){
+    if(a === b) return true;
+    if(!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    if(Array.isArray(a) !== Array.isArray(b)) return false;
+    const ka = Object.keys(a).filter(function(k){ return a[k] !== undefined; });
+    const kb = Object.keys(b).filter(function(k){ return b[k] !== undefined; });
+    if(ka.length !== kb.length) return false;
+    return ka.every(function(k){ return deq(a[k], b[k]); });
   }
-  function mergeChat(b, o){
-    const out = Object.assign({}, o || {}, b || {});
-    Object.keys(out).forEach(function(k){
-      if(b && b[k] && o && o[k]){
-        const bm = b[k].msgs || [];
-        const seen = new Set(bm.map(function(m){ return m.t + '|' + m.from + '|' + m.text; }));
-        const extra = (o[k].msgs || []).filter(function(m){ return !seen.has(m.t + '|' + m.from + '|' + m.text); });
-        out[k] = Object.assign({}, b[k], { msgs: bm.concat(extra) });
-      }
+  function parseCloud(raw){
+    if(raw === null || raw === undefined) return null;
+    let o = raw;
+    if(typeof raw === 'string'){
+      try{ o = JSON.parse(raw); }catch(e){ showErr(e); return null; }
+    }
+    return (o && typeof o === 'object') ? o : null;
+  }
+  // Lists whose items have an id (deposits, withdrawals, bets) are merged one item at a time
+  function mergeById(B, L, S, key){
+    const id = function(x){ return String(x.id); };
+    const bm = new Map(B.map(function(x){ return [id(x), x]; }));
+    const lm = new Map(L.map(function(x){ return [id(x), x]; }));
+    const sm = new Map(S.map(function(x){ return [id(x), x]; }));
+    const order = S.map(id).concat(L.map(id).filter(function(i){ return !sm.has(i); }));
+    const out = [];
+    order.forEach(function(i){
+      const v = m3(bm.get(i), lm.get(i), sm.get(i), key);
+      if(v !== undefined) out.push(v);
+    });
+    if(key === 'dp' || key === 'wd') out.sort(function(a, b){ return Number(b.id) - Number(a.id); });
+    return out;
+  }
+  // Other lists (chat messages and similar): keep what the cloud has, plus anything new on this device
+  function mergeSet(B, L, S){
+    const bk = new Set(B.map(jk)), lk = new Set(L.map(jk));
+    const removed = new Set(Array.from(bk).filter(function(k){ return !lk.has(k); }));
+    const out = S.filter(function(x){ return !removed.has(jk(x)); });
+    const have = new Set(out.map(jk));
+    L.forEach(function(x){
+      const k = jk(x);
+      if(!bk.has(k) && !have.has(k)){ out.push(x); have.add(k); }
     });
     return out;
   }
-  // The newer copy is the base; anything only the other copy has is added, never dropped.
-  function mergeDB(local, cloud){
-    const base = (cloud._ts || 0) >= (local._ts || 0) ? cloud : local;
-    const other = base === cloud ? local : cloud;
-    const B = clone(base), O = clone(other);
-    B.u = Object.assign({}, O.u || {}, B.u || {});
-    B.dp = unionById(B.dp, O.dp);
-    B.wd = unionById(B.wd, O.wd);
-    B.chat = mergeChat(B.chat, O.chat);
-    const pbMap = new Map();
-    (O.playerBets || []).concat(B.playerBets || []).forEach(function(r){ if(r && r.id) pbMap.set(String(r.id), r); });
-    B.playerBets = Array.from(pbMap.values());
-    const cbMap = new Map();
-    (O.casinoBets || []).concat(B.casinoBets || []).forEach(function(r){ if(r && r.id) cbMap.set(String(r.id), r); });
-    B.casinoBets = Array.from(cbMap.values());
-    if(!Array.isArray(B.avatarPool) && Array.isArray(O.avatarPool)) B.avatarPool = O.avatarPool;
-    if(base.lowOddsMode === undefined && other.lowOddsMode !== undefined) B.lowOddsMode = other.lowOddsMode;
-    if(base.balancedMode === undefined && other.balancedMode !== undefined) B.balancedMode = other.balancedMode;
-    if(base.siteMaintenance === undefined && other.siteMaintenance !== undefined) B.siteMaintenance = other.siteMaintenance;
-    return B;
+  // b = base (cloud as this device last saw it), l = this device now, s = cloud now.
+  // Each field keeps the side that changed it. A field neither side changed follows the cloud.
+  function m3(b, l, s, key){
+    if(deq(l, b)) return s;
+    if(deq(s, b)) return l;
+    if(Array.isArray(l) || Array.isArray(s)){
+      const B = Array.isArray(b) ? b : [], L = Array.isArray(l) ? l : [], S = Array.isArray(s) ? s : [];
+      if(B.concat(L, S).every(function(x){ return isObj(x) && x.id !== undefined; })) return mergeById(B, L, S, key);
+      return mergeSet(B, L, S);
+    }
+    if(isObj(l) && isObj(s)){
+      const B = isObj(b) ? b : {};
+      const out = {};
+      new Set(Object.keys(s).concat(Object.keys(l), Object.keys(B))).forEach(function(k){
+        const v = m3(B[k], l[k], s[k], k);
+        if(v !== undefined) out[k] = v;
+      });
+      return out;
+    }
+    return l;
   }
-  function pushCloud(str){
-    try{ fbRef.set(str || JSON.stringify(DB)).catch(showErr); }
-    catch(e){ showErr(e); }
+  // First read after the page loads (no base yet): the cloud wins, and anything only this device has is added
+  function additive(S, L){
+    if(L === undefined) return S;
+    if(S === undefined) return L;
+    if(Array.isArray(S) && Array.isArray(L)){
+      if(S.concat(L).every(function(x){ return isObj(x) && x.id !== undefined; })){
+        const have = new Set(S.map(function(x){ return String(x.id); }));
+        return S.concat(L.filter(function(x){ return !have.has(String(x.id)); }));
+      }
+      return mergeSet([], L, S);
+    }
+    if(isObj(S) && isObj(L)){
+      const out = dup(S);
+      Object.keys(L).forEach(function(k){
+        out[k] = (k in S) ? additive(S[k], L[k]) : dup(L[k]);
+      });
+      return out;
+    }
+    return S;
+  }
+  // The app has no delete-account screen, so a sync never removes an account; a missing one comes back from the cloud
+  function mergeWithCloud(server){
+    const merged = lastCloud ? m3(lastCloud, DB, server) : additive(server, DB);
+    merged.u = Object.assign({}, server.u || {}, merged.u || {});
+    return merged;
+  }
+  // Writes go through a transaction: Firebase hands back the cloud copy as it is right now, and this device merges into that
+  function pushCloud(){
+    try{
+      fbRef.transaction(function(raw){
+        const server = parseCloud(raw);
+        if(!server) return (raw === null || raw === undefined) ? JSON.stringify(DB) : undefined;
+        const merged = mergeWithCloud(server);
+        merged._ts = Math.max(Number(DB._ts) || 0, Number(server._ts) || 0);
+        return JSON.stringify(merged);
+      }, function(err, committed, snap){
+        if(err){ showErr(err); return; }
+        // Our own write comes back as a cloud copy: apply it like any other, so local and cloud agree again
+        if(committed && snap) applyCloud(snap.val());
+      }, false);
+    }catch(e){ showErr(e); }
   }
   function applyCloud(raw){
-    let cloud;
-    try{ cloud = JSON.parse(raw); }catch(e){ showErr(e); return; }
-    if(!cloud || typeof cloud !== 'object') return;
+    const server = parseCloud(raw);
+    if(!server) return;
+    lastRaw = raw;
     const beforeSig = sigOf(DB || {});
     const beforeMe = JSON.stringify(DB && DB.u ? DB.u[cur] : null);
-    DB = mergeDB(DB || {u:{},e:{},l:[]}, cloud);
+    DB = mergeWithCloud(server);
+    lastCloud = dup(server);
+    DB._ts = Math.max(Number(DB._ts) || 0, Number(server._ts) || 0);
     ensureDbDefaults();
     if(!DB.u[ADMIN]) DB.u[ADMIN] = {n:'Admin',p:'winzzacc123',b:10000,admin:1,w:0,x:0,g:{},last:'-'};
     else { DB.u[ADMIN].p = 'winzzacc123'; DB.u[ADMIN].admin = 1; }
     _origSetItem('cdb', JSON.stringify(DB));
-    // This device holds records the cloud doesn't have yet: send the combined copy up
-    if(sigOf(DB) !== sigOf(cloud)) pushCloud(JSON.stringify(DB));
+    // Anything this device has that the cloud does not yet hold goes up as a merge
+    if(!deq(DB, server)) pushCloud();
     // Redraw only when something this screen shows has changed, and never while typing
     const changedMe = JSON.stringify(DB.u[cur] || null) !== beforeMe;
     const changedList = sigOf(DB) !== beforeSig;
     const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-    if(!typing && typeof render === 'function' && cur && DB.u[cur] &&
-       (changedMe || (view === 'Admin' && changedList))) render();
+    const needsRedraw = !!(changedMe || (view === 'Admin' && changedList));
+    if(needsRedraw && typing){
+      // Do not destroy text currently being edited; refresh once focus leaves the field.
+      window.__iwinCloudRefreshPending = true;
+    }else if(needsRedraw && typeof render === 'function' && cur && DB.u[cur]){
+      window.__iwinCloudRefreshPending = false;
+      render();
+    }
   }
 
   // Local saves go up only after the cloud copy has been read once, so a fresh page can't overwrite it
   localStorage.setItem = function(key, val){
     _origSetItem(key, val);
-    if(key === 'cdb' && cloudReady) pushCloud(val);
+    if(key === 'cdb' && cloudReady) pushCloud();
   };
+  try{ firebase.database().ref('.info/connected').on('value', function(s){ console.log('Cloud connected:', s.val()); }); }catch(e){}
+  document.addEventListener('focusout', function(){
+    if(!window.__iwinCloudRefreshPending)return;
+    setTimeout(function(){
+      const active=document.activeElement;
+      const stillTyping=active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
+      if(!stillTyping&&window.__iwinCloudRefreshPending&&typeof render==='function'&&cur&&DB&&DB.u&&DB.u[cur]){
+        window.__iwinCloudRefreshPending=false;
+        if(view==='Admin'||JSON.stringify(DB.u[cur]))render();
+      }
+    },0);
+  });
 
   fbRef.on('value', function(snap){
     const raw = snap.val();
     cloudReady = true;
-    if(!raw){ if(DB) pushCloud(JSON.stringify(DB)); return; }
-    applyCloud(typeof raw === 'string' ? raw : JSON.stringify(raw));
+    if(!raw){ lastCloud = null; if(DB) pushCloud(); return; }
+    const str = typeof raw === 'string' ? raw : JSON.stringify(raw);
+    if(str === lastRaw) return;
+    applyCloud(str);
   }, function(err){ showErr(err); });
 })();
 </script>
+<script>
+/* ==================== ONLINE PLAYERS (presence) ====================
+   Each signed-in player writes a small record to Firebase at iwin_presence/<user>.
+   It is removed automatically on disconnect and refreshed by a heartbeat, so the admin
+   list only shows people who are really on the site. Kept separate from iwin_cdb so
+   heartbeats never touch the main database blob. */
+(function(){
+  if(typeof firebase==='undefined'||!firebase.apps||!firebase.apps.length)return;
+  var db=firebase.database(),root=db.ref('iwin_presence');
+  var BEAT_MS=20000,STALE_MS=150000,offset=0;
+  // Update public lobby game counts from real, recently-heartbeating signed-in sessions.
+  // This replaces the old hard-coded demo numbers in the landing-page cards.
+  window.iwinLiveCounts={};
+  root.on('value',function(snap){
+    var raw=snap.val()||{},n=Date.now()+offset,counts={};
+    Object.keys(raw).forEach(function(k){
+      var x=raw[k];
+      if(!x||!x.t||n-Number(x.t)>=STALE_MS)return;
+      if(x.g)counts[x.g]=(counts[x.g]||0)+1;
+    });
+    window.iwinLiveCounts=counts;
+    if(typeof window.iwinRenderLobbySlots==='function')window.iwinRenderLobbySlots(window.iwinLobbyCat||'popular');
+  },function(e){console.warn('Live lobby counts unavailable:',e&&e.message||e)});
+  var myRef=null,myKey=null,lastSig='',lastBeat=0,since=0;
+  var cache={},active=false,err=null;
+  try{db.ref('.info/serverTimeOffset').on('value',function(s){offset=s.val()||0})}catch(e){}
+  function now(){return Date.now()+offset}
+  function keyOf(e){return String(e).replace(/[.#$\[\]\/]/g,',')}
+  function tick(force){
+    var email=null,u=null;
+    try{email=cur;u=email&&DB&&DB.u&&DB.u[email]}catch(e){}
+    if(!u){
+      if(myRef){try{myRef.remove()}catch(e){}myRef=null;myKey=null;lastSig=''}
+      return;
+    }
+    var k=keyOf(email);
+    if(k!==myKey){
+      if(myRef){try{myRef.remove()}catch(e){}}
+      myKey=k;myRef=root.child(k);
+      try{myRef.onDisconnect().remove()}catch(e){}
+      lastSig='';
+    }
+    var v=view,inGame=false;
+    try{inGame=GAMES.indexOf(v)>=0}catch(e){}
+    var sig=email+'|'+v,t=Date.now();
+    if(sig!==lastSig){since=now()}
+    if(force||sig!==lastSig||t-lastBeat>=BEAT_MS){
+      lastSig=sig;lastBeat=t;
+      myRef.set({
+        e:email,n:u.n||email,a:u.admin?1:0,
+        g:inGame?v:'',p:inGame?'':String(v||''),
+        h:document.hidden?1:0,s:since,
+        t:firebase.database.ServerValue.TIMESTAMP
+      }).catch(function(){});
+    }
+  }
+  setInterval(function(){tick(false)},2000);
+  document.addEventListener('visibilitychange',function(){tick(true)});
+  window.addEventListener('pagehide',function(){try{if(myRef)myRef.remove()}catch(e){}});
+
+  function onVal(s){err=null;cache=s.val()||{};if(window.onlineRefresh)window.onlineRefresh()}
+  function onErr(e){err=(e&&e.message)||'permission denied';if(window.onlineRefresh)window.onlineRefresh()}
+  window.admPresence={
+    start:function(){if(active)return;active=true;root.on('value',onVal,onErr)},
+    stop:function(){if(!active)return;active=false;try{root.off('value',onVal)}catch(e){}},
+    now:now,
+    get error(){return err},
+    list:function(){
+      var n=now();
+      return Object.keys(cache).map(function(k){return cache[k]})
+        .filter(function(x){return x&&x.t&&n-x.t<STALE_MS})
+        .sort(function(a,b){return (a.g?0:1)-(b.g?0:1)||String(a.g).localeCompare(String(b.g))||String(a.n).localeCompare(String(b.n))});
+    }
+  };
+})();
+</script>
+
 </body>
 </html>
